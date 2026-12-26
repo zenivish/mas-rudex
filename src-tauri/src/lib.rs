@@ -1,4 +1,5 @@
 mod academics;
+mod ai;
 mod db;
 mod notifications;
 mod reminders;
@@ -136,6 +137,17 @@ async fn transfer_data(
     .await
 }
 
+#[tauri::command]
+async fn ai_setup(app: AppHandle, request: ai::Action) -> Result<serde_json::Value, String> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "Folder aplikasi tidak tersedia.")?;
+    tauri::async_runtime::spawn_blocking(move || ai::run(&dir, request))
+        .await
+        .map_err(|_| "Pengaturan AI belum bisa diproses.".to_string())?
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -145,6 +157,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            ai_setup,
             transfer_data,
             list_semesters,
             unfinished,

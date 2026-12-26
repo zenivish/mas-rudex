@@ -172,12 +172,10 @@ fn replace(db: &Connection, data: &CopyData) -> Result<(), String> {
 }
 
 // Tulis sampai selesai sebelum mengganti salinan yang masih bisa dipakai.
-fn write_file(path: &Path, text: &str) -> Result<(), String> {
+pub(crate) fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let temp = path.with_extension(format!("{}.tmp", Uuid::new_v4()));
     let mut file = fs::File::create_new(&temp).map_err(|_| WRITE_ERROR)?;
-    let result = file
-        .write_all(text.as_bytes())
-        .and_then(|_| file.sync_all());
+    let result = file.write_all(bytes).and_then(|_| file.sync_all());
     drop(file);
     if result.and_then(|_| fs::rename(&temp, path)).is_err() {
         let _ = fs::remove_file(temp);
@@ -233,7 +231,7 @@ pub fn run(
             let tx = db.transaction().map_err(db_error)?;
             let text = snapshot(&tx)?;
             tx.commit().map_err(db_error)?;
-            write_file(&path, &text)?;
+            write_file(&path, text.as_bytes())?;
             Ok(json!(path.to_string_lossy()))
         }
         Action::Read { previous: before } => {
@@ -270,7 +268,7 @@ pub fn run(
                 .map_err(db_error)?;
             let before = snapshot(&tx)?;
             replace(&tx, &data)?;
-            write_file(&previous, &before)?;
+            write_file(&previous, before.as_bytes())?;
             tx.commit().map_err(db_error)?;
             Ok(Value::Null)
         }

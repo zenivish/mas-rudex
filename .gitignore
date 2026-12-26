@@ -15,3 +15,6 @@
 Mas-Rudex-*.json
 cadangan.json
 sebelum-pemulihan.json
+
+ai-profile.bin
+*.tmp

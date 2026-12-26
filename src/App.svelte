@@ -4,6 +4,7 @@
   import Campus from './lib/components/Campus.svelte';
 
   import { invoke } from '@tauri-apps/api/core';
+  import Ai from './Ai.svelte';
   import Data from './Data.svelte';
   import Agenda from './Agenda.svelte';
   import Pengingat from './Pengingat.svelte';
@@ -163,7 +164,7 @@
       {/each}
     </nav>
   {/if}
-  <div class="tools">{#if ready}<Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/><Pengingat bind:missed bind:messages/>{/if}<Tema/></div>
+  <div class="tools">{#if ready}<Ai/><Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/><Pengingat bind:missed bind:messages/>{/if}<Tema/></div>
 </div></header>
 
 <main class="wrap">
@@ -270,5 +271,10 @@
     .brandmark {width:26px;height:26px}
     .bar nav {display:flex;justify-content:space-between;gap:2px}
     .bar nav button {font-size:clamp(12px,3.6vw,15px);padding-inline:3px}
+  }
+  @media(max-width:410px) {
+    .brandmark {display:none}
+    .brand {font-size:17px}
+    .tools {gap:5px}
   }
 </style>
