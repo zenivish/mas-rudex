@@ -1,0 +1,29 @@
+[package]
+name = "mas-rudex"
+version = "0.4.1"
+edition = "2021"
+publish = false
+
+[lib]
+name = "mas_rudex_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+uuid = { version = "1", features = ["v4"] }
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+strip = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = ["UI_Notifications", "Data_Xml_Dom"] }

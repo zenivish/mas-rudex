@@ -1,0 +1,14 @@
+/node_modules/
+/dist/
+/work/
+/outputs/
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/.tauri/
+*.sqlite3*
+*.db
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store

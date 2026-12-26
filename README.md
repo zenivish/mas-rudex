@@ -1,0 +1,84 @@
+# Mas Rudex
+
+Mas Rudex v0.4.1 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+
+[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.4.1) · [Hasil uji memori dan tampilan](docs/uji-v041.md) · [Belajar Rust lewat satu klik](docs/belajar-rust-v041.md)
+
+![Agenda dengan dua kelas dan tiga tenggat contoh](docs/hari-ini-v041.png)
+
+## Perubahan di v0.4.1
+
+- Daftar tugas memuat ringkasan. Buka judul untuk membaca catatan dan checklist lengkap. Setiap halaman berisi maksimal 30 tugas. Pencarian dan filter menjangkau semua halaman.
+- Di Kalender, pakai panah kiri dan kanan untuk berpindah sehari, atau atas dan bawah untuk berpindah seminggu. Setelah membuka tugas, pilih Kalender lagi untuk kembali ke tanggal tadi.
+- Di Jadwal, tanggal yang kamu pilih lewat **Lompat ke tanggal** langsung terisi saat kamu menambah pertemuan.
+- Struktur database tetap sama dengan v0.4.0.
+
+**Masih memakai v0.3 atau lebih lama?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.4.1, termasuk lewat mode pengembangan. Saat pertama dibuka, versi ini memperbarui struktur data secara otomatis. Versi sebelumnya tidak dapat membuka basis data yang sudah diperbarui.
+
+## Agenda harian
+
+- **Hari ini** menampilkan kelas yang sedang berlangsung, kelas berikutnya, tugas terlambat, tenggat tujuh hari ke depan, serta draf. Tiap bagian tugas menampilkan hingga lima judul. Buka **Semua tugas** untuk sisanya.
+- **Kalender** menandai tanggal yang memuat kelas, ujian, atau tenggat. Pilih tanggal untuk melihat isinya. Klik judul tugas untuk mengeditnya.
+- Di **Semester**, pilih **Arsipkan** untuk melihat jumlah tugas yang belum dikumpulkan sebelum mengonfirmasi. Agenda dan pengingat semester itu berhenti. Pilih **Aktifkan kembali** untuk melihat datanya lagi. Semester yang sebelumnya aktif berubah menjadi rencana.
+- Klik ikon lonceng untuk mengatur semua pengingat. Bawaannya 15 menit sebelum kelas serta 1.440 dan 60 menit sebelum tenggat. Hilangkan centang untuk mematikan salah satu. Angka 0 berarti tepat saat kelas dimulai atau tugas jatuh tempo.
+
+**Pengingat hanya berjalan saat Mas Rudex terbuka atau diminimalkan.** Saat aplikasi dibuka kembali, halaman Hari ini merangkum jumlah pengingat yang terlewat. Aplikasi tetap menampilkan pengingat di dalam jendela jika notifikasi Windows tidak tersedia. Gunakan **Uji notifikasi** untuk mengecek perangkatmu. Judul tugas, nama kelas atau ruangan bisa terlihat pada notifikasi sistem.
+
+## Dari draf sampai terkumpul
+
+1. Pilih **Catat tugas**, tulis judul, lalu tekan **Simpan draf**. Draf tanpa mata kuliah tetap terlihat ketika kamu berganti semester.
+2. Buat semester dan mata kuliah. Buka draf dengan mengeklik judulnya, pilih kelas dan isi tenggat kalau jamnya sudah pasti. Kalau dosen baru memberi tanggal, catat tanggal itu di **Ketentuan** dulu.
+3. Tambah langkah di **Checklist**. Untuk tugas kelompok, buka **Prioritas, jenis, tautan dan catatan**. Tekan **Simpan tugas**. Cari judul atau gunakan filter untuk menemukan tugas itu lagi.
+4. Setelah mengirim file ke dosen, pilih **Sudah dikumpulkan** di **Status tugas**, lalu simpan. Tanda centang terakhir di checklist hanya mencatat progres. Untuk membuka kembali tugas, pilih status lain.
+5. Halaman Tugas menampilkan tenggat terdekat lebih dulu. Label **Terlambat** hanya muncul pada tugas aktif yang melewati tenggat.
+
+Di **Tema**, pilih mode terang atau gelap dan warna aksen. Perubahan tersimpan di penyimpanan lokal tampilan aplikasi. **Atur ulang** mengembalikan tema gelap hitam putih.
+
+## Coba jadwal pertamamu
+
+1. Simpan semester pertama dan pilih **Buka jadwal**. Kalau sudah ada semester aktif, pilih **Kuliah** di bagian atas.
+2. Tambahkan dosen dan ruangan jika sudah diketahui. Keduanya bisa dipakai lintas semester. Buka **Mata kuliah** dan tambahkan kelas. Pengajar bisa dipilih lebih dari satu.
+3. Buka **Jadwal** lalu pilih **Tambah pertemuan**. Isi tanggal pertama, pilih jam sesuai zona kampus, dan centang **Ulangi setiap minggu** bila perlu. Periksa jumlah pertemuan sebelum menyimpan. Maksimum 53 pertemuan per seri.
+4. Pilih **Edit** untuk memindahkan satu pertemuan. **Batalkan** mempertahankan riwayat dan **Pulihkan** mengaktifkan kelas itu lagi. Jika waktu bertabrakan, periksa peringatannya sebelum memilih **Tetap simpan**.
+5. Setelah jadwal tersimpan, rentang semester harus mencakup semua tanggal kelas, termasuk tanggal asal. Zona kampus terkunci agar jam kelas tetap konsisten.
+
+## Menjalankan dari kode
+
+Buka terminal PowerShell baru di folder yang berisi package.json. Gunakan [Node.js LTS](https://nodejs.org/en/download), [Rust stable MSVC](https://rustup.rs/) dan [prasyarat Windows Tauri 2](https://v2.tauri.app/start/prerequisites/). Konfigurasi penyimpanan hasil kompilasi di bawah hanya berlaku pada terminal itu. Ini mencegah OneDrive mengunggah folder target Rust yang besar.
+
+```powershell
+$env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA 'MasRudexBuild\target'
+npm.cmd ci
+npm.cmd run tauri dev
+```
+
+Jalankan instalasi dependensi saat setup awal atau setelah perubahan file kunci. Unduhan pertama perlu internet. Halaman Vite di browser biasa tidak memiliki akses ke SQLite. Gunakan jendela desktop yang dibuka Tauri. Tekan Ctrl+C di terminal untuk menghentikan sesi pengembangan.
+
+## Belajar Rust
+
+Mulai dari [cara Rust mengirim ringkasan dan membuka satu tugas](docs/belajar-rust-v041.md). Pelajari [cara menghitung waktu pengingat dan menguji deadline tanpa menunggu](docs/belajar-rust-v04.md).
+
+Buka [alur satu tugas dari formulir ke Rust dan SQLite](docs/belajar-rust-v03.md). Untuk mengulang dasar fungsi, coba [latihan membaca fungsi, menguji bentrok jadwal dan menelusuri satu klik Simpan](docs/belajar-rust-v02.md).
+
+Buka [academics.rs](src-tauri/src/academics.rs). `SemesterInput` menampung empat isian dari formulir. `validate` meminjam data lewat `&self` sehingga nama, tanggal, dan zona waktu tetap bisa dipakai setelah diperiksa. Nilai `Ok(())` berarti pemeriksaan selesai, sedangkan `Err(...)` mengembalikan pesan yang dapat ditampilkan.
+
+Coba baca [tes tanggal](src-tauri/src/db/tests.rs) dan tebak kenapa 29 Februari 2027 ditolak. Untuk latihan, buat pengujian bahwa 29 Februari 2028 valid. Pilih tanggal mulai yang lebih awal. Jalankan tes tanpa menyentuh semester pribadi.
+
+```powershell
+npm.cmd test
+npm.cmd run build
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+```
+
+## Di mana data disimpan?
+
+Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`. Versi pengembangan dan versi rilis dengan ID aplikasi yang sama memakai lokasi yang sama. Tes Rust memakai basis data sementara terpisah. Tutup Mas Rudex sebelum membuat salinan manual. Jangan masukkan berkas basis data atau informasi pribadi ke Git.
+
+## Alur penyimpanan
+
+1. [App.svelte](src/App.svelte) menangani formulir dan menampilkan hasil.
+2. [Fungsi pemanggil](src/lib/api/semesters.ts) mengirimkan data ke [perintah Tauri](src-tauri/src/lib.rs).
+3. Rust memeriksa aturan di [academics.rs](src-tauri/src/academics.rs).
+4. [db.rs](src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
+
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. AI dan sinkronisasi antarperangkat belum tersedia. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
