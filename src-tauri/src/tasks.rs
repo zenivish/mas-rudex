@@ -56,7 +56,11 @@ pub struct Board {
     pub tasks: Vec<TaskSummary>,
 }
 
-fn save(db: &Connection, task: Task, courses: &[(String, String)]) -> Result<(), String> {
+pub(crate) fn save(
+    db: &Connection,
+    task: Task,
+    courses: &[(String, String)],
+) -> Result<(), String> {
     let title = task.title.trim();
     if title.is_empty() || title.chars().count() > 200 || title.chars().any(char::is_control) {
         return Err("Isi judul tugas dengan 1 sampai 200 karakter.".into());

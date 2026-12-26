@@ -63,7 +63,7 @@
     if(error) dialog.querySelector<HTMLElement>('[role=alert]')?.focus();
   }
 
-  function open(){
+  export function open(){
     clear();
     cloud=unreadable=false;
     saved=null;
@@ -149,7 +149,7 @@
   {#if unreadable && stage!=='remove'}
     {#if !busy}<button class="quiet go" onclick={()=>show('remove')}>Hapus profil</button>{/if}
   {:else if stage==='pick'}
-    <p>{saved?'Profil lama tetap dipakai sampai koneksi baru berhasil.':'AI opsional. Semua fitur kuliah tetap bisa dipakai tanpa menghubungkan penyedia.'}</p>
+    <p>{saved?'Profil lama tetap dipakai sampai koneksi baru berhasil.':'AI opsional. Pencatatan manual tetap bisa dipakai tanpa menghubungkan penyedia.'}</p>
     <div class="switch" role="group" aria-label="Lokasi AI">
       <button class="quiet" aria-pressed={!cloud} onclick={()=>cloud=false}>
         <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 21h10M12 17v4"/></svg>Lokal
@@ -221,7 +221,7 @@
         <button class="primary" disabled={!!busy} onclick={()=>connect()}>Uji dan simpan</button>
       </div>
     {:else}
-      <p>Versi ini menyiapkan koneksi AI. Tugas masih dicatat secara manual.</p>
+      <p>Pilih “Dibantu AI” di Hari ini atau Tugas untuk membaca chat dan file kuliah.</p>
       <div class="actions">
         <button class="quiet" disabled={!!busy} onclick={()=>{cloud=!saved?.port;show('pick')}}>Ganti penyedia atau model</button>
         <button class="primary" disabled={!!busy} onclick={()=>connect(true)}>Uji ulang</button>

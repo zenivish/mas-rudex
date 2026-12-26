@@ -6,8 +6,8 @@
   import { states,type TaskSummary,type Board } from './lib/api/tasks';
   import { zones,type Semester } from './lib/api/semesters';
 
-  let {semester,calendar,navigate,openTask,openData,hasSemesters,guideHidden=$bindable(),selected=$bindable()}:{
-    semester?:Semester;calendar:boolean;selected:string;
+  let {capture,semester,calendar,navigate,openTask,openData,hasSemesters,guideHidden=$bindable(),selected=$bindable()}:{
+    capture:()=>void;semester?:Semester;calendar:boolean;selected:string;
     navigate:(page:'Semester'|'Jadwal'|'Tugas'|'Mata kuliah'|'Kalender')=>void;
     openTask:(id:string)=>void;
     openData:()=>void;
@@ -114,9 +114,12 @@
       <p class="meta">{calendar ? (semester?.label??'Agenda kuliah') : heading.format(stamp(today))}{zone?' · '+zone:''}</p>
       <h1>{calendar?'Kalender':'Hari ini'}</h1>
     </div>
-    <button class="add" aria-keyshortcuts="Control+n" title="Catat tugas (Ctrl + N)" onclick={()=>openTask('new')}>
+    <div class="capture-actions">
+      <button class="quiet" onclick={capture}>Dibantu AI</button>
+      <button class="add" aria-keyshortcuts="Control+n" title="Catat tugas (Ctrl + N)" onclick={()=>openTask('new')}>
       <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 2v16M2 10h16"/></svg>Catat tugas
     </button>
+    </div>
   </div>
 
   {#if !calendar && !semester && hasSemesters}

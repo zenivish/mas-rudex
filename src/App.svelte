@@ -4,6 +4,7 @@
   import Campus from './lib/components/Campus.svelte';
 
   import { invoke } from '@tauri-apps/api/core';
+  import Capture from './Capture.svelte';
   import Ai from './Ai.svelte';
   import Data from './Data.svelte';
   import Agenda from './Agenda.svelte';
@@ -22,6 +23,8 @@
   let missed=$state(0);
   let messages=$state<string[]>([]);
   let panel=$state<Data>()!;
+  let capture=$state<Capture>()!;
+  let ai=$state<Ai>()!;
   let tasks=$state<Tugas>()!;
   async function restored(){
     messages=[];
@@ -164,9 +167,10 @@
       {/each}
     </nav>
   {/if}
-  <div class="tools">{#if ready}<Ai/><Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/><Pengingat bind:missed bind:messages/>{/if}<Tema/></div>
+  <div class="tools">{#if ready}<Ai bind:this={ai}/><Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/><Pengingat bind:missed bind:messages/>{/if}<Tema/></div>
 </div></header>
 
+<Capture bind:this={capture} {active} setup={()=>ai.open()} refresh={restored}/>
 <main class="wrap">
   {#if messages.length}
     <div class="missed" role="status">
@@ -184,9 +188,9 @@
     {#if missed && page==='Hari ini'}
       <div class="missed" role="status"><span>{missed} pengingat terlewat saat aplikasi tidak aktif.</span><button class="quiet" onclick={()=>missed=0}>Tutup</button></div>
     {/if}
-    <Agenda hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} openTask={id=>{navigate('Tugas');taskId=id}}/>
+    <Agenda capture={()=>capture.open()} hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} openTask={id=>{navigate('Tugas');taskId=id}}/>
   {:else if page==='Tugas'}
-    <Tugas bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId}/>
+    <Tugas capture={()=>capture.open()} bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId}/>
   {:else if active && page !== 'Semester'}
     <nav class="academic-nav" aria-label="Data kuliah">
       {#each pages as item}<button aria-current={page===item?'page':undefined} onclick={()=>navigate(item)}>{item}</button>{/each}

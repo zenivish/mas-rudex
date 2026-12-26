@@ -1,14 +1,27 @@
 # Mas Rudex
 
-Mas Rudex v0.6.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v0.7.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.6.0) · [Pengujian v0.6](docs/uji-v06.md) · [Belajar Rust lewat wizard AI](docs/belajar-rust-v06.md)
+[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.7.0) · [Pengujian v0.7](docs/uji-v07.md) · [Belajar Rust dari satu jadwal](docs/belajar-rust-v07.md)
 
 ![Agenda dengan dua kelas dan tiga tenggat contoh](docs/hari-ini-v06.png)
 
-## Menghubungkan AI di v0.6
+## Catat satu semester dari satu file
 
-Saat pertama dibuka, Mas Rudex belum terhubung ke penyedia mana pun. Fitur kuliah berjalan tanpa AI. Versi ini bisa mengambil daftar model, menguji percakapan singkat, dan menyimpan satu profil di perangkat. Pencatatan tugas dari chat, gambar, dan PDF masih dalam rencana.
+Di **Hari ini**, **Kalender**, atau **Tugas**, pilih **Dibantu AI**. Coba jadwal contoh dalam bentuk [PDF](docs/contoh-v07.pdf) atau [teks](docs/contoh-v07.txt) atau tempel pesan dosen. Gunakan **Catat tugas** untuk tetap mengetik manual.
+
+![Contoh PDF jadwal sebelum dianalisis](docs/sumber-v07.png)
+
+1. Pilih satu PDF, PNG, JPG, WebP, TXT, CSV atau TSV. Jika kolom tabel PDF bercampur, gunakan **Baca sebagai gambar** dengan model yang mendukung gambar. Sesuaikan tanggal acuan dengan tanggal pesan dosen untuk kata seperti “besok”.
+2. Periksa tujuan pengiriman dan sumber, lalu klik **Analisis dengan AI**. Bandingkan hasilnya dengan **Lihat sumber**. Periksa nama mata kuliah, kelas, dosen, ruangan, waktu kuliah, pengulangan, tugas, ketentuan dan tenggat. AI bisa melewatkan baris atau menggabungkan dua kelas. Tambahkan atau hapus bagian sesuai kebutuhan.
+3. Pilih semester aktif, perbarui tanggalnya secara eksplisit, atau buat semester baru. Jika hanya tahu durasinya, isi tanggal mulai dan gunakan tombol hitung akhir. Untuk semester 16 minggu mulai 1 Maret 2027, tanggal akhirnya 20 Juni. Pengulangan mingguan mencakup hari libur. Batalkan pertemuan libur secara manual.
+4. Klik **Simpan catatan**. Mas Rudex memeriksa bentrok dan melewati tugas atau jadwal yang sama. Jika ada kesalahan, perbaiki di pratinjau. Semester baru menjadi rencana jika sudah ada semester aktif. Untuk tugas tanpa mata kuliah, kosongkan tenggat agar bisa disimpan sebagai draf.
+
+**Batas satu analisis** mencakup satu semester, satu file hingga 12 MiB, maksimal 30 halaman PDF, empat gambar dan 16.000 karakter teks. Kemampuan tiap model berbeda. Untuk dokumen panjang, bagi sumber menjadi beberapa bagian lalu gunakan semester yang sama.
+
+## Menghubungkan AI
+
+Profil AI awal kosong. Kamu bisa mencatat secara manual tanpa penyedia. Jika ingin memakai AI, hubungkan satu profil di perangkat.
 
 ![Memilih penyedia lokal di wizard AI](docs/ai-v06.png)
 
@@ -25,7 +38,7 @@ Saat pertama dibuka, Mas Rudex belum terhubung ke penyedia mana pun. Fitur kulia
 | [Groq](https://console.groq.com/docs/openai) | Buat kunci di [Groq Console](https://console.groq.com/keys). |
 | [OpenRouter](https://openrouter.ai/docs/api/reference/overview) | Buat kunci di [pengaturan OpenRouter](https://openrouter.ai/keys). |
 
-**Privasi dan biaya.** Mas Rudex hanya menghubungi server AI saat kamu meminta daftar model, menguji koneksi, atau menguji ulang. Permintaan tidak menyertakan data kuliah. Koneksi lokal memakai `127.0.0.1` tanpa token. Server lokal bisa meneruskan permintaan jika kamu memilih model cloud. Untuk cloud, periksa kuota dan tarif penyedia sebelum menguji. Mas Rudex tidak menyediakan saldo atau kunci bersama.
+**Privasi dan biaya.** Memilih file hanya membacanya di perangkat. Saat kamu meminta analisis, aplikasi mengirim teks, gambar dan tanggal acuan ke penyedia yang ditampilkan. File asli tidak disalin ke database. Menutup dialog tidak menarik kembali permintaan yang sudah dikirim. Pengambilan daftar model dan pengujian koneksi tidak menyertakan data kuliah. Koneksi lokal memakai `127.0.0.1` tanpa token. Server lokal bisa meneruskan permintaan jika kamu memilih model cloud. Untuk cloud, periksa kuota dan tarif penyedia sebelum menguji. Mas Rudex tidak menyediakan saldo atau kunci bersama.
 
 Di Windows, profil dan kunci disimpan bersama di `ai-profile.bin` dengan [perlindungan untuk pengguna Windows saat ini](https://learn.microsoft.com/en-us/windows/win32/seccng/protection-descriptors). Profil berada di luar SQLite, cadangan dan ekspor. Setelah pindah laptop, atur AI kembali. Hindari membagikan file profil atau tangkapan layar yang memuat kunci.
 
@@ -99,7 +112,7 @@ Jalankan instalasi dependensi saat setup awal atau setelah perubahan file kunci.
 
 ## Belajar Rust
 
-Mulai dari [alur pengujian koneksi AI](docs/belajar-rust-v06.md). Ikuti [alur impor dan pembatalan transaksi di Rust](docs/belajar-rust-v05.md). Pelajari juga [cara Rust mengirim ringkasan dan membuka satu tugas](docs/belajar-rust-v041.md). Pelajari [cara menghitung waktu pengingat dan menguji deadline tanpa menunggu](docs/belajar-rust-v04.md).
+Coba [membaca jadwal dan menyimpan satu transaksi](docs/belajar-rust-v07.md) atau pelajari [alur pengujian koneksi AI](docs/belajar-rust-v06.md). Ikuti [alur impor dan pembatalan transaksi di Rust](docs/belajar-rust-v05.md). Pelajari juga [cara Rust mengirim ringkasan dan membuka satu tugas](docs/belajar-rust-v041.md). Pelajari [cara menghitung waktu pengingat dan menguji deadline tanpa menunggu](docs/belajar-rust-v04.md).
 
 Buka [alur satu tugas dari formulir ke Rust dan SQLite](docs/belajar-rust-v03.md). Untuk mengulang dasar fungsi, coba [latihan membaca fungsi, menguji bentrok jadwal dan menelusuri satu klik Simpan](docs/belajar-rust-v02.md).
 
@@ -124,4 +137,4 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 3. Rust memeriksa aturan di [academics.rs](src-tauri/src/academics.rs).
 4. [db.rs](src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
-Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).

@@ -4,7 +4,7 @@
   import { zones, type Semester } from './lib/api/semesters';
   import Campus from './lib/components/Campus.svelte';
 
-  let {semester, navigate, courseId, openId}: {semester?: Semester; navigate: (page:'Semester'|'Mata kuliah')=>void; courseId:string; openId:string|null} = $props();
+  let {capture,semester, navigate, courseId, openId}: {capture:()=>void;semester?: Semester; navigate: (page:'Semester'|'Mata kuliah')=>void; courseId:string; openId:string|null} = $props();
   import { states, levels, type Task, type TaskSummary, type Board } from './lib/api/tasks';
   type Change = {action:'save';data:Task}|{action:'delete';id:string};
   const blank = ():Task=>({id:null,title:'',course_id:null,status:'todo',priority:'normal',due_at:null,submitted_at:null,
@@ -185,10 +185,13 @@
         <p class="context">{semester?semester.label+' · '+zone:'Tersimpan di perangkat ini'}</p>
         <h1 id="tasks-heading">Tugas</h1>
       </div>
+      <div class="capture-actions">
+      <button class="quiet" onclick={capture}>Dibantu AI</button>
       <button class="add" bind:this={addButton} aria-keyshortcuts="Control+n" disabled={busy} onclick={()=>open()}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8"><path d="M10 2v16M2 10h16"/></svg>
         Catat tugas
       </button>
+    </div>
     </div>
     <p class="feedback" role="status">{notice}</p>
     {#if error && !editing}<p role="alert" class="error">{error}</p>{/if}

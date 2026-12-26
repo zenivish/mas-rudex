@@ -89,7 +89,8 @@ pub fn save(
     semester: &Semester,
     plan: Plan,
     confirmed: bool,
-) -> Result<Vec<String>, String> {
+    skip_existing: bool,
+) -> Result<(Vec<String>, usize), String> {
     let first = date(&plan.day)?;
     let last = match &plan.repeat_until {
         Some(until) if plan.id.is_none() => date(until)?,
@@ -130,7 +131,16 @@ pub fn save(
     for week in 0..=weeks {
         let day = first + Days::new(week as u64 * 7);
         let utc = |t| day.and_time(t).and_utc().timestamp() - offset(semester);
+        if skip_existing && db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM meetings WHERE course_id=?1 AND starts_at=?2 AND ends_at=?3 AND room_id IS ?4 AND kind=?5)",
+            params![plan.course_id,utc(start),utc(end),plan.room_id,plan.kind],|row|row.get::<_,bool>(0)).map_err(db_error)?{
+            continue;
+        }
         dates.push((day, utc(start), utc(end)));
+    }
+    let count = dates.len();
+    if count == 0 {
+        return Ok((vec![], 0));
     }
     if !confirmed {
         let mut stmt = db.prepare(
@@ -144,7 +154,7 @@ pub fn save(
                 semester.id,
                 plan.id,
                 dates[0].1,
-                dates[weeks as usize].2
+                dates[count - 1].2
             ])
             .map_err(db_error)?;
         while let Some(row) = rows.next().map_err(db_error)? {
@@ -164,7 +174,7 @@ pub fn save(
             }
         }
         if !conflicts.is_empty() {
-            return Ok(conflicts);
+            return Ok((conflicts, 0));
         }
     }
 
@@ -185,5 +195,5 @@ pub fn save(
             ).map_err(db_error)?;
         }
     }
-    Ok(Vec::new())
+    Ok((Vec::new(), count))
 }

@@ -1,5 +1,6 @@
 mod academics;
 mod ai;
+mod capture;
 mod db;
 mod notifications;
 mod reminders;
@@ -148,6 +149,20 @@ async fn ai_setup(app: AppHandle, request: ai::Action) -> Result<serde_json::Val
         .map_err(|_| "Pengaturan AI belum bisa diproses.".to_string())?
 }
 
+#[tauri::command]
+async fn save_capture(
+    app: AppHandle,
+    draft: capture::Draft,
+    target: Option<String>,
+    semester: Option<SemesterInput>,
+    confirmed: bool,
+) -> Result<capture::Report, String> {
+    with_db(app, move |db| {
+        capture::save(db, draft, target, semester, confirmed)
+    })
+    .await
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -158,6 +173,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             ai_setup,
+            save_capture,
             transfer_data,
             list_semesters,
             unfinished,

@@ -1702,7 +1702,7 @@ dependencies = [
 
 [[package]]
 name = "mas-rudex"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "chrono",
  "reqwest 0.12.28",

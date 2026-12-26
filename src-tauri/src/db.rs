@@ -73,10 +73,21 @@ pub fn save(
     id: Option<String>,
     data: SemesterInput,
 ) -> Result<Vec<Semester>, String> {
-    data.validate()?;
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(db_error)?;
+    write_semester(&tx, id, data)?;
+    let rows = list(&tx)?;
+    tx.commit().map_err(db_error)?;
+    Ok(rows)
+}
+
+pub(crate) fn write_semester(
+    tx: &Connection,
+    id: Option<String>,
+    data: SemesterInput,
+) -> Result<String, String> {
+    data.validate()?;
     if let Some(key) = &id {
         let has_deadlines: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM semesters s JOIN courses c ON s.id=c.semester_id
@@ -130,9 +141,7 @@ pub fn save(
     if changed != 1 {
         return Err("Semester tidak tersedia. Buka ulang daftar semester.".into());
     }
-    let rows = list(&tx)?;
-    tx.commit().map_err(db_error)?;
-    Ok(rows)
+    Ok(key)
 }
 
 pub fn activate(db: &mut Connection, id: String) -> Result<Vec<Semester>, String> {
@@ -215,7 +224,7 @@ pub(crate) fn clean(field: Option<String>) -> Option<String> {
     field.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty())
 }
 
-fn checked_name(input: &str) -> Result<&str, String> {
+pub(crate) fn checked_name(input: &str) -> Result<&str, String> {
     let name = input.trim();
     if name.is_empty() || name.chars().count() > 120 || name.chars().any(char::is_control) {
         return Err("Nama harus memuat 1 sampai 120 karakter.".into());
@@ -443,7 +452,7 @@ pub fn academic_data(
                 write(tx.execute("DELETE FROM rooms WHERE id=?1",[id]),"Ruangan masih dipakai dalam riwayat pertemuan. Periksa juga kelas yang dibatalkan.")?;
             }
             Change::Meeting { data, confirmed } => {
-                let conflicts = schedule::save(&tx, &semester, data, confirmed)?;
+                let (conflicts, _) = schedule::save(&tx, &semester, data, confirmed, false)?;
                 if !conflicts.is_empty() {
                     return Ok(Reply::Warning { conflicts });
                 }

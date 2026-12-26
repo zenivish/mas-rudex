@@ -134,3 +134,9 @@ svg[viewBox="0 0 512 260"] {filter:grayscale(1)}
   nav button {padding:5px 2px;font-size:14px}
   dialog {padding:18px}
 }
+
+.capture-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+@media (max-width:680px) {
+  .top:has(>.capture-actions) { flex-direction:column; align-items:flex-start }
+  .capture-actions button { padding-inline:10px }
+}
