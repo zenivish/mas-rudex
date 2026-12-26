@@ -1,0 +1,385 @@
+use crate::{
+    academics,
+    db::{self, db_error},
+    reminders,
+};
+use rusqlite::{params_from_iter, types::Value as Sql, Connection, TransactionBehavior};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{Read, Write},
+    path::Path,
+};
+use uuid::Uuid;
+
+// Urutan induk ke anak. Nama tabel dan kolom selalu berasal dari aplikasi.
+const TABLES: [&str; 10] = [
+    "semesters",
+    "lecturers",
+    "rooms",
+    "courses",
+    "course_lecturers",
+    "meetings",
+    "tasks",
+    "checklist_items",
+    "reminder_options",
+    "reminders",
+];
+const FORMAT: &str = "mas-rudex/1";
+const MANUAL: &str = "cadangan.json";
+const PREVIOUS: &str = "sebelum-pemulihan.json";
+const INVALID: &str = "Isi cadangan tidak valid atau tidak lengkap. Pilih file lain.";
+const WRITE_ERROR: &str = "File belum bisa disimpan. Periksa izin folder dan ruang penyimpanan.";
+// ponytail: satu dokumen JSON di memori. Gunakan pembacaan bertahap jika data melebihi 32 MiB.
+const LIMIT: u64 = 32 * 1024 * 1024;
+const LARGE: &str = "Ukuran data melebihi batas 32 MiB untuk format ini.";
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CopyData {
+    format: String,
+    created_at: i64,
+    tables: BTreeMap<String, Vec<BTreeMap<String, Value>>>,
+}
+
+fn snapshot(db: &Connection) -> Result<String, String> {
+    let mut tables = BTreeMap::new();
+    for name in TABLES {
+        let mut stmt = db
+            .prepare(&format!("SELECT * FROM {name}"))
+            .map_err(db_error)?;
+        let columns: Vec<String> = stmt.column_names().into_iter().map(str::to_owned).collect();
+        let mut rows = stmt.query([]).map_err(db_error)?;
+        let mut records = Vec::new();
+        while let Some(row) = rows.next().map_err(db_error)? {
+            let mut record = BTreeMap::new();
+            for (i, column) in columns.iter().enumerate() {
+                let value = match row.get(i).map_err(db_error)? {
+                    Sql::Null => Value::Null,
+                    Sql::Integer(n) => Value::from(n),
+                    Sql::Text(s) => Value::String(s),
+                    _ => return Err(INVALID.into()),
+                };
+                record.insert(column.clone(), value);
+            }
+            records.push(record);
+        }
+        tables.insert(name.to_owned(), records);
+    }
+    let data = CopyData {
+        format: FORMAT.into(),
+        created_at: reminders::now(),
+        tables,
+    };
+    let text = serde_json::to_string(&data).map_err(|_| INVALID)?;
+    if text.len() as u64 > LIMIT {
+        return Err(LARGE.into());
+    }
+    Ok(text)
+}
+
+fn decode(text: &str) -> Result<CopyData, String> {
+    if text.len() as u64 > LIMIT {
+        return Err(LARGE.into());
+    }
+    let data: CopyData = serde_json::from_str(text).map_err(|_| INVALID)?;
+    if data.format != FORMAT {
+        return Err("Versi cadangan ini belum didukung.".into());
+    }
+    if !(0..=253402300799).contains(&data.created_at)
+        || data.tables.len() != TABLES.len()
+        || TABLES.iter().any(|name| !data.tables.contains_key(*name))
+        || data.tables["reminder_options"].len() != 1
+    {
+        return Err(INVALID.into());
+    }
+    Ok(data)
+}
+
+fn replace(db: &Connection, data: &CopyData) -> Result<(), String> {
+    for name in TABLES.iter().rev() {
+        db.execute(&format!("DELETE FROM {name}"), [])
+            .map_err(db_error)?;
+    }
+    for name in TABLES {
+        let mut info = db
+            .prepare("SELECT name,type FROM pragma_table_info(?1) ORDER BY cid")
+            .map_err(db_error)?;
+        let columns = info
+            .query_map([name], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(db_error)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(db_error)?;
+        let placeholders = vec!["?"; columns.len()].join(",");
+        let mut insert = db
+            .prepare(&format!("INSERT INTO {name} VALUES ({placeholders})"))
+            .map_err(db_error)?;
+        for row in &data.tables[name] {
+            if row.len() != columns.len() {
+                return Err(INVALID.into());
+            }
+            let mut values = Vec::with_capacity(columns.len());
+            for (key, kind) in &columns {
+                let cell = match row.get(key) {
+                    Some(Value::Null) if key != "id" => Sql::Null,
+                    Some(Value::Number(n)) if kind == "INTEGER" => {
+                        Sql::Integer(n.as_i64().ok_or(INVALID)?)
+                    }
+                    Some(Value::String(s)) if kind == "TEXT" && !s.contains('\0') => {
+                        if key == "id" && (s.is_empty() || s == "new" || s == "search") {
+                            return Err(INVALID.into());
+                        }
+                        Sql::Text(s.clone())
+                    }
+                    _ => return Err(INVALID.into()),
+                };
+                values.push(cell);
+            }
+            insert
+                .execute(params_from_iter(values))
+                .map_err(|_| INVALID)?;
+        }
+    }
+    let invalid: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM tasks WHERE due_at NOT BETWEEN -62135596800 AND 253402300799
+           OR due_at%60<>0 OR submitted_at NOT BETWEEN 0 AND 253402300799)
+        OR EXISTS(SELECT 1 FROM meetings m WHERE m.starts_at NOT BETWEEN -62135629200 AND 253402300799
+              OR m.ends_at NOT BETWEEN -62135629200 AND 253402300799
+              OR m.starts_at%60<>0 OR m.ends_at%60<>0)
+        OR EXISTS(SELECT 1 FROM reminder_options WHERE task_min=second_min)
+        OR EXISTS(SELECT 1 FROM reminders WHERE fire_at NOT BETWEEN -62200000000 AND 253402300799)",
+        [], |r| r.get(0),
+    ).map_err(db_error)?;
+    if invalid {
+        return Err(INVALID.into());
+    }
+    for semester in db::list(db)? {
+        let dates = academics::date(&semester.starts_on)?..=academics::date(&semester.ends_on)?;
+        for meeting in crate::schedule::list(db, &semester)? {
+            if !dates.contains(&academics::date(&meeting.slot_date)?)
+                || !dates.contains(&academics::date(&meeting.plan.day)?)
+                || meeting.plan.end <= meeting.plan.start
+            {
+                return Err(INVALID.into());
+            }
+        }
+    }
+    reminders::sync(db, reminders::now())
+}
+
+// Tulis sampai selesai sebelum mengganti salinan yang masih bisa dipakai.
+fn write_file(path: &Path, text: &str) -> Result<(), String> {
+    let temp = path.with_extension(format!("{}.tmp", Uuid::new_v4()));
+    let mut file = fs::File::create_new(&temp).map_err(|_| WRITE_ERROR)?;
+    let result = file
+        .write_all(text.as_bytes())
+        .and_then(|_| file.sync_all());
+    drop(file);
+    if result.and_then(|_| fs::rename(&temp, path)).is_err() {
+        let _ = fs::remove_file(temp);
+        return Err(WRITE_ERROR.into());
+    }
+    Ok(())
+}
+
+fn timestamp(path: &Path) -> Option<u64> {
+    fs::metadata(path)
+        .ok()?
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .map(|t| t.as_secs())
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum Action {
+    Status,
+    Backup,
+    Export,
+    Read { previous: bool },
+    Preview { text: String },
+    Restore { text: String },
+}
+
+pub fn run(
+    db: &mut Connection,
+    dir: &Path,
+    downloads: Option<&Path>,
+    action: Action,
+) -> Result<Value, String> {
+    let manual = dir.join(MANUAL);
+    let previous = dir.join(PREVIOUS);
+    match action {
+        Action::Status => Ok(json!({"manual":timestamp(&manual),"previous":timestamp(&previous)})),
+        Action::Backup | Action::Export => {
+            let path = if matches!(action, Action::Export) {
+                let folder = downloads.ok_or("Folder Unduhan tidak ditemukan.")?;
+                folder.join(format!(
+                    "Mas-Rudex-{}-{}.json",
+                    chrono::DateTime::from_timestamp(reminders::now(), 0)
+                        .unwrap_or_default()
+                        .format("%Y%m%d-%H%M%SZ"),
+                    &Uuid::new_v4().simple().to_string()[..8]
+                ))
+            } else {
+                manual
+            };
+            let tx = db.transaction().map_err(db_error)?;
+            let text = snapshot(&tx)?;
+            tx.commit().map_err(db_error)?;
+            write_file(&path, &text)?;
+            Ok(json!(path.to_string_lossy()))
+        }
+        Action::Read { previous: before } => {
+            let mut text = String::new();
+            let path = if before { previous } else { manual };
+            fs::File::open(path)
+                .map_err(|_| "Cadangan lokal tidak ditemukan.")?
+                .take(LIMIT + 1)
+                .read_to_string(&mut text)
+                .map_err(|_| INVALID)?;
+            if text.len() as u64 > LIMIT {
+                return Err(LARGE.into());
+            }
+            Ok(Value::String(text))
+        }
+        Action::Preview { text } => {
+            let data = decode(&text)?;
+            let scratch = db::open(Path::new(":memory:"))?;
+            replace(&scratch, &data)?;
+            let active = db::list(&scratch)?
+                .into_iter()
+                .find(|s| s.state == "active")
+                .map(|s| s.label);
+            Ok(
+                json!({"created":data.created_at,"active":active,"semesters":data.tables["semesters"].len(),
+                "courses":data.tables["courses"].len(),"meetings":data.tables["meetings"].len(),
+                "tasks":data.tables["tasks"].len()}),
+            )
+        }
+        Action::Restore { text } => {
+            let data = decode(&text)?;
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(db_error)?;
+            let before = snapshot(&tx)?;
+            replace(&tx, &data)?;
+            write_file(&previous, &before)?;
+            tx.commit().map_err(db_error)?;
+            Ok(Value::Null)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample() -> Connection {
+        let db = db::open(Path::new(":memory:")).unwrap();
+        db.execute_batch("INSERT INTO semesters VALUES ('s','Genap','2027-03-01','2027-06-30','Asia/Makassar','active',0,0);
+            INSERT INTO lecturers VALUES ('l','Dian',NULL,NULL,'Baris satu',0,0);
+            INSERT INTO courses VALUES ('c','s','Struktur Data',NULL,'2A',3,0,0);
+            INSERT INTO course_lecturers VALUES ('c','l');
+            INSERT INTO rooms VALUES ('r','Lab 01',NULL,0,0);
+            INSERT INTO meetings VALUES ('m','c','r','lab',NULL,'2027-03-02',unixepoch('2027-03-02'),unixepoch('2027-03-02')+3600,'scheduled',0,0);
+            INSERT INTO tasks(id,title,course_id,status,due_at,created_at,updated_at) VALUES ('t','Laporan 📚','c','doing',4070908800,0,0);
+            INSERT INTO checklist_items VALUES ('i','t','Uji',0,1,0,0);
+            UPDATE reminder_options SET class_min=20;").unwrap();
+        reminders::sync(&db, reminders::now()).unwrap();
+        db
+    }
+
+    #[test]
+    fn pulihkan_lalu_batalkan() {
+        let dir = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        fs::create_dir(&dir).unwrap();
+        let mut db = sample();
+        let original = decode(&snapshot(&db).unwrap()).unwrap();
+        let path = run(&mut db, &dir, Some(&dir), Action::Export).unwrap();
+        let text = fs::read_to_string(path.as_str().unwrap()).unwrap();
+        db.execute("DELETE FROM tasks", []).unwrap();
+        run(&mut db, &dir, None, Action::Backup).unwrap();
+        run(&mut db, &dir, None, Action::Backup).unwrap();
+        let preview = run(&mut db, &dir, None, Action::Preview { text: text.clone() }).unwrap();
+        assert_eq!(preview["tasks"], 1);
+        assert_eq!(preview["active"], "Genap");
+        let before = decode(&snapshot(&db).unwrap()).unwrap();
+        assert!(before.tables["tasks"].is_empty());
+        run(&mut db, &dir, None, Action::Restore { text }).unwrap();
+        assert_eq!(
+            original.tables,
+            decode(&snapshot(&db).unwrap()).unwrap().tables
+        );
+        let undo = run(&mut db, &dir, None, Action::Read { previous: true }).unwrap();
+        run(
+            &mut db,
+            &dir,
+            None,
+            Action::Restore {
+                text: undo.as_str().unwrap().into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            before.tables,
+            decode(&snapshot(&db).unwrap()).unwrap().tables
+        );
+        let manual = run(&mut db, &dir, None, Action::Read { previous: false }).unwrap();
+        assert_eq!(
+            before.tables,
+            decode(manual.as_str().unwrap()).unwrap().tables
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn impor_gagal_tidak_mengubah_data() {
+        let mut db = sample();
+        let text = snapshot(&db).unwrap();
+        let before = decode(&text).unwrap();
+        let missing = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        let mut bad: Value = serde_json::from_str(&text).unwrap();
+        bad["tables"]["checklist_items"][0]["task_id"] = json!("hilang");
+        for input in [
+            "{".into(),
+            text.replace(FORMAT, "mas-rudex/99"),
+            bad.to_string(),
+            text.replace("2027-03-01", "2027-02-30"),
+        ] {
+            assert!(run(
+                &mut db,
+                &missing,
+                None,
+                Action::Preview {
+                    text: input.clone()
+                }
+            )
+            .is_err());
+            assert_ne!(
+                run(&mut db, &missing, None, Action::Restore { text: input }).unwrap_err(),
+                WRITE_ERROR
+            );
+            assert_eq!(
+                before.tables,
+                decode(&snapshot(&db).unwrap()).unwrap().tables
+            );
+        }
+        // Folder tidak ada. Kegagalan menyimpan salinan lama harus membatalkan transaksi.
+        let empty = snapshot(&db::open(Path::new(":memory:")).unwrap()).unwrap();
+        assert_eq!(
+            run(&mut db, &missing, None, Action::Restore { text: empty }).unwrap_err(),
+            WRITE_ERROR
+        );
+        assert_eq!(
+            before.tables,
+            decode(&snapshot(&db).unwrap()).unwrap().tables
+        );
+    }
+}

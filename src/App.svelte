@@ -4,6 +4,7 @@
   import Campus from './lib/components/Campus.svelte';
 
   import { invoke } from '@tauri-apps/api/core';
+  import Data from './Data.svelte';
   import Agenda from './Agenda.svelte';
   import Pengingat from './Pengingat.svelte';
   import Tugas from './Tugas.svelte';
@@ -13,11 +14,39 @@
 
   type Screen = Page | 'Semester' | 'Tugas' | 'Hari ini' | 'Kalender';
   let page = $state<Screen>('Hari ini');
+  let guideHidden=$state(false);
   let calendarDay = $state('');
   let taskId = $state<string|null>(null);
   let inClass = $derived(pages.some(p=>p===page));
   let missed=$state(0);
   let messages=$state<string[]>([]);
+  let panel=$state<Data>()!;
+  let tasks=$state<Tugas>()!;
+  async function restored(){
+    messages=[];
+    missed=0;
+    calendarDay='';
+    guideHidden=false;
+    navigate('Hari ini');
+    await load();
+  }
+  function shortcut(event:KeyboardEvent) {
+    if(!ready || busy || loading || event.defaultPrevented || !event.ctrlKey || event.altKey || event.metaKey ||
+      event.isComposing || document.querySelector('dialog[open]')) return;
+    const key=event.key.toLowerCase();
+    if(event.shiftKey && key==='d') {
+      event.preventDefault();
+      if(!event.repeat)panel.open();
+      return;
+    }
+    if(event.shiftKey || (key!=='k' && key!=='n'))return;
+    event.preventDefault();
+    if(event.repeat)return;
+    const action=key==='n'?'new':'search';
+    if(page==='Tugas')tasks.shortcut(action);
+    else if(navigate('Tugas'))taskId=action;
+  }
+
   let courseForTask = $state('');
   function navigate(next: Screen) {
     if (page === next) return;
@@ -28,6 +57,7 @@
     taskId=null;
     if (next==='Semester') calendarDay='';
     page = next;
+    return true;
   }
 
   const empty = (): Input => ({ label: '', starts_on: '', ends_on: '', time_zone: 'Asia/Jakarta' });
@@ -121,6 +151,7 @@
     finally { busy = false; }
   }
 </script>
+<svelte:window onkeydown={shortcut}/>
 
 <header><div class="bar wrap">
   <div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span>Mas Rudex</div>
@@ -132,7 +163,7 @@
       {/each}
     </nav>
   {/if}
-  <div class="tools">{#if ready}<Pengingat bind:missed bind:messages/>{/if}<Tema/></div>
+  <div class="tools">{#if ready}<Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/><Pengingat bind:missed bind:messages/>{/if}<Tema/></div>
 </div></header>
 
 <main class="wrap">
@@ -152,9 +183,9 @@
     {#if missed && page==='Hari ini'}
       <div class="missed" role="status"><span>{missed} pengingat terlewat saat aplikasi tidak aktif.</span><button class="quiet" onclick={()=>missed=0}>Tutup</button></div>
     {/if}
-    <Agenda bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} openTask={id=>{navigate('Tugas');taskId=id}}/>
+    <Agenda hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} openTask={id=>{navigate('Tugas');taskId=id}}/>
   {:else if page==='Tugas'}
-    <Tugas semester={active} {navigate} courseId={courseForTask} openId={taskId}/>
+    <Tugas bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId}/>
   {:else if active && page !== 'Semester'}
     <nav class="academic-nav" aria-label="Data kuliah">
       {#each pages as item}<button aria-current={page===item?'page':undefined} onclick={()=>navigate(item)}>{item}</button>{/each}
@@ -235,6 +266,8 @@
   @media(max-width:660px) {
     .academic-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
     .tools {gap:6px}
+    .brand {font-size:19px;gap:6px}
+    .brandmark {width:26px;height:26px}
     .bar nav {display:flex;justify-content:space-between;gap:2px}
     .bar nav button {font-size:clamp(12px,3.6vw,15px);padding-inline:3px}
   }

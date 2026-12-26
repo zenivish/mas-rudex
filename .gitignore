@@ -12,3 +12,6 @@
 .env.*
 !.env.example
 .DS_Store
+Mas-Rudex-*.json
+cadangan.json
+sebelum-pemulihan.json

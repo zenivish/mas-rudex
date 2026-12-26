@@ -4,6 +4,7 @@ mod notifications;
 mod reminders;
 mod schedule;
 mod tasks;
+mod transfer;
 
 use academics::{Semester, SemesterInput};
 use rusqlite::Connection;
@@ -119,6 +120,22 @@ async fn test_notification() -> bool {
         .unwrap_or(false)
 }
 
+#[tauri::command]
+async fn transfer_data(
+    app: AppHandle,
+    request: transfer::Action,
+) -> Result<serde_json::Value, String> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "Folder data tidak tersedia.")?;
+    let downloads = app.path().download_dir().ok();
+    with_db(app, move |db| {
+        transfer::run(db, &dir, downloads.as_deref(), request)
+    })
+    .await
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -128,6 +145,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            transfer_data,
             list_semesters,
             unfinished,
             archive_semester,

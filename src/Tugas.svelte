@@ -76,11 +76,18 @@
     } finally {busy=false;}
   }
 
+  let search=$state<HTMLInputElement>()!;
+  let addButton=$state<HTMLButtonElement>()!;
+  export function shortcut(action:'new'|'search') {
+    if(action==='new')void open();
+    else if(board?.tasks.length){search.focus();search.select()}
+    else addButton?.focus();
+  }
   onMount(()=>{
     void request().then(()=>{
       if (!board || !mounted) return;
       if (courseId && courses.has(courseId)) void open(undefined,courseId);
-      else if (openId==='new') void open();
+      else if (openId==='new' || openId==='search') shortcut(openId);
       else if (openId) {
         const item=board.tasks.find(t=>t.id===openId);
         if (item) void open(item);
@@ -178,7 +185,7 @@
         <p class="context">{semester?semester.label+' · '+zone:'Tersimpan di perangkat ini'}</p>
         <h1 id="tasks-heading">Tugas</h1>
       </div>
-      <button class="add" disabled={busy} onclick={()=>open()}>
+      <button class="add" bind:this={addButton} aria-keyshortcuts="Control+n" disabled={busy} onclick={()=>open()}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8"><path d="M10 2v16M2 10h16"/></svg>
         Catat tugas
       </button>
@@ -199,7 +206,7 @@
       <div class={{filters:true,expanded}} oninput={()=>page=0}>
         <div class="search">
           <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-          <input type="search" aria-label="Cari judul tugas" placeholder="Cari judul tugas" bind:value={query}/>
+          <input bind:this={search} aria-keyshortcuts="Control+k" type="search" aria-label="Cari judul tugas" placeholder="Cari judul tugas" bind:value={query}/>
         </div>
         <button class="quiet toggle" aria-expanded={expanded} onclick={()=>expanded=!expanded}>Filter{filterCount?' ('+filterCount+')':''}</button>
         <select aria-label="Filter mata kuliah" bind:value={course}>

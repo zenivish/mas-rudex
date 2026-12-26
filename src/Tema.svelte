@@ -39,10 +39,10 @@
   }
 </script>
 
-<button class="quiet theme" onclick={()=>dialog.showModal()} aria-haspopup="dialog">
+<button class="quiet theme" aria-label="Tema" title="Tema" onclick={()=>dialog.showModal()} aria-haspopup="dialog">
   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
     <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
-  </svg>Tema
+  </svg><span>Tema</span>
 </button>
 <dialog bind:this={dialog} aria-labelledby="theme-title">
   <h2 id="theme-title">Tema</h2>
@@ -74,6 +74,7 @@
 </dialog>
 <style>
   .theme {display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:24px}
+  @media(max-width:410px){.theme {width:44px;padding:0;justify-content:center}.theme span {display:none}}
   dialog {width:min(405px,94vw)}
   legend {padding:0 0 12px;color:var(--soft)}
   .modes,.colors {display:flex;gap:8px;flex-wrap:wrap}

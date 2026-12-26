@@ -6,10 +6,12 @@
   import { states,type TaskSummary,type Board } from './lib/api/tasks';
   import { zones,type Semester } from './lib/api/semesters';
 
-  let {semester,calendar,navigate,openTask,selected=$bindable()}:{
+  let {semester,calendar,navigate,openTask,openData,hasSemesters,guideHidden=$bindable(),selected=$bindable()}:{
     semester?:Semester;calendar:boolean;selected:string;
     navigate:(page:'Semester'|'Jadwal'|'Tugas'|'Mata kuliah'|'Kalender')=>void;
     openTask:(id:string)=>void;
+    openData:()=>void;
+    hasSemesters:boolean;guideHidden:boolean;
   }=$props();
   let board=$state.raw<Board>();
   let data=$state.raw<AcademicData>();
@@ -80,6 +82,7 @@
       {name:'Tenggat 7 hari ke depan',items:active.filter(t=>t.due_at!*1000>=now && t.due_at!*1000<=now+7*dayMs)},
       {name:'Draf',items:tasks.filter(t=>t.status==='draft')}
     ]);
+  let step=$derived(!semester?1:!courses.size?2:!meetings.length?3:0);
   async function load() {
     error='';
     try {
@@ -111,17 +114,38 @@
       <p class="meta">{calendar ? (semester?.label??'Agenda kuliah') : heading.format(stamp(today))}{zone?' · '+zone:''}</p>
       <h1>{calendar?'Kalender':'Hari ini'}</h1>
     </div>
-    <button class="add" onclick={()=>openTask('new')}>
+    <button class="add" aria-keyshortcuts="Control+n" title="Catat tugas (Ctrl + N)" onclick={()=>openTask('new')}>
       <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 2v16M2 10h16"/></svg>Catat tugas
     </button>
   </div>
 
-  {#if !semester && !calendar}
-    <section class="welcome">
+  {#if !calendar && !semester && hasSemesters}
+    <p class="intro">Belum ada semester aktif. Aktifkan semester dari daftar atau buat semester baru.</p>
+    <button class="quiet go" onclick={()=>navigate('Semester')}>Pilih semester</button>
+  {:else if !calendar && step && guideHidden}
+    <button class="text go" onclick={()=>guideHidden=false}>Tampilkan panduan awal →</button>
+  {:else if !calendar && step}
+    <section class="welcome" aria-labelledby="guide">
       <div>
-        <h2>Mulai dari jadwal kuliah</h2>
-        <p class="intro">Buat semester untuk mengatur kelas dan tenggat. Kalau baru tahu judul tugas, simpan dulu sebagai draf.</p>
-        <button class="quiet" onclick={()=>navigate('Semester')}>Buat semester</button>
+        <div class="guide-head">
+          <p class="meta">Panduan awal · Langkah {step} dari 3</p>
+          <button class="text" aria-label="Sembunyikan panduan" onclick={()=>guideHidden=true}>Lewati</button>
+        </div>
+        <h2 id="guide">{step===1?'Mulai dari jadwal kuliah':step===2?'Tambahkan mata kuliah':'Jadwalkan pertemuan pertama'}</h2>
+        {#if step===1}
+          <p class="intro">Pilih tanggal semester dan zona waktu kampus. Setelah itu, tambahkan mata kuliah dan jadwal pertama.</p>
+          <div class="controls">
+            <button class="quiet" onclick={()=>navigate('Semester')}>Buat semester</button>
+            <button class="text" onclick={openData}>Punya cadangan?</button>
+          </div>
+        {:else if step===2}
+          <p class="intro">Isi nama kelas yang kamu ambil semester ini. Nama dosen dan ruangan bisa menyusul.</p>
+          <button class="quiet" onclick={()=>navigate('Mata kuliah')}>Buka mata kuliah</button>
+        {:else}
+          <p class="intro">Pilih kelas, tanggal, dan jam kuliah. Kalau jadwalnya rutin, centang “Ulangi setiap minggu”.</p>
+          <button class="quiet" onclick={()=>navigate('Jadwal')}>Buka jadwal</button>
+        {/if}
+        <p class="hint">Tekan Ctrl + N untuk mencatat tugas.</p>
       </div>
       <div class="campus"><Campus/></div>
     </section>
@@ -220,7 +244,13 @@
   .meta,.hint,.nothing,.session p,small,.heading>span,.next span {color:var(--soft);line-height:1.55;font-size:15px}
   .head .meta {margin-bottom:8px}
   .welcome {display:grid;grid-template-columns:1fr 45%;border-radius:16px;background:var(--panel);overflow:hidden;align-items:center;margin-top:32px}
-  .welcome>div:first-child {padding:32px}
+  .welcome>div:first-child {padding:28px}
+  .guide-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-10px;flex-wrap:wrap}
+  .guide-head .meta {font-size:14px}
+  .welcome h2 {margin-top:6px}
+  .welcome .intro {margin:10px 0 16px}
+  .welcome .hint {margin-top:14px;font-size:14px}
+  .welcome .controls {justify-content:flex-start}
   .campus {align-self:end}
   .layoutAgenda {margin-top:32px}
   .agenda,.calendar {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(30px,5vw,72px);align-items:start}
