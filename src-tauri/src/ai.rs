@@ -101,6 +101,22 @@ fn valid_model(id: &str) -> bool {
     !id.is_empty() && id.len() <= 256 && !id.chars().any(|c| c.is_control() || c.is_whitespace())
 }
 
+enum Job {
+    Models,
+    Check,
+    Extract(Source),
+    Study(Value),
+}
+
+pub fn study(dir: &Path, expected: Value, messages: Value) -> Result<String, String> {
+    let profile = load(&dir.join("ai-profile.bin"))?;
+    if profile.summary() != expected {
+        return Err("Profil AI berubah. Buka ulang asisten.".into());
+    }
+    let answer = profile.send(Job::Study(messages))?;
+    Ok(answer.as_str().ok_or(RESPONSE_ERROR)?.to_owned())
+}
+
 impl Profile {
     fn summary(&self) -> Value {
         json!({"provider":self.provider,"port":self.port,"model":self.model})
@@ -124,10 +140,12 @@ impl Profile {
     }
 
     fn request(&self, list: bool) -> Result<Value, String> {
-        self.send(list, None)
+        self.send(if list { Job::Models } else { Job::Check })
     }
-    fn send(&self, list: bool, source: Option<Source>) -> Result<Value, String> {
-        let extracting = source.is_some();
+    fn send(&self, job: Job) -> Result<Value, String> {
+        let list = matches!(job, Job::Models);
+        let extracting = matches!(job, Job::Extract(_));
+        let studying = matches!(job, Job::Study(_));
         let base = self.base()?;
         let client = Client::builder()
             .no_proxy()
@@ -135,7 +153,7 @@ impl Profile {
             .connect_timeout(Duration::from_secs(6))
             .timeout(Duration::from_secs(if list {
                 15
-            } else if extracting {
+            } else if extracting || studying {
                 180
             } else {
                 60
@@ -149,8 +167,14 @@ impl Profile {
                 return Err("Periksa ID model chat.".into());
             }
             let mut body = json!({"model":self.model,"stream":false});
-            let tokens = if extracting { 4096 } else { 256 };
-            if let Some(source) = source {
+            let tokens = if extracting {
+                4096
+            } else if studying {
+                768
+            } else {
+                256
+            };
+            if let Job::Extract(source) = job {
                 if self.summary() != source.profile {
                     return Err("Profil AI berubah. Buka ulang pencatatan AI.".into());
                 }
@@ -183,6 +207,8 @@ impl Profile {
                     }
                 }
                 body["messages"] = json!([{"role":"system","content":INSTRUCTIONS},message]);
+            } else if let Job::Study(messages) = job {
+                body["messages"] = messages;
             } else {
                 body["messages"] = json!([{"role":"user","content":"Balas OK."}]);
             }
@@ -192,6 +218,8 @@ impl Profile {
                 body["options"] = if extracting {
                     body["format"] = json!("json");
                     json!({"num_predict":tokens,"temperature":0,"num_ctx":12288})
+                } else if studying {
+                    json!({"num_predict":tokens,"num_ctx":8192})
                 } else {
                     json!({"num_predict":tokens})
                 };
@@ -227,6 +255,7 @@ impl Profile {
                 401|403=>"Akses ditolak. Periksa kunci API dan izin model.",
                 402=>"Saldo penyedia tidak cukup.",
                 429=>"Batas permintaan atau kuota tercapai. Periksa kuota lalu coba lagi.",
+                400|404|422 if studying=>"Model menolak pertanyaan. Coba persingkat konteks atau ganti model chat.",
                 400|404|422 if extracting=>"Model menolak sumber. Gunakan model yang mendukung gambar atau coba teks lebih pendek.",
                 400|404|422 if list=>"Daftar model tidak tersedia. Isi ID model secara manual.",
                 400|404|422=>"Model atau permintaan ditolak. Periksa ID dan dukungan chat.",
@@ -273,6 +302,18 @@ impl Profile {
             .is_none_or(|s| s.trim().is_empty())
         {
             return Err(RESPONSE_ERROR.into());
+        }
+        if studying {
+            let text = answer["content"].as_str().ok_or(RESPONSE_ERROR)?.trim();
+            if text.chars().count() > 12000 || text.contains('\0') {
+                return Err(RESPONSE_ERROR.into());
+            }
+            if result["done_reason"] == "length"
+                || result["choices"][0]["finish_reason"] == "length"
+            {
+                return Err("Jawaban terpotong. Minta penjelasan yang lebih singkat.".into());
+            }
+            return Ok(json!(text));
         }
         if extracting {
             if result["done_reason"] == "length"
@@ -334,7 +375,7 @@ pub fn run(dir: &Path, action: Action) -> Result<Value, String> {
             save(&path, &profile)?;
             Ok(summary)
         }
-        Action::Extract { source } => load(&path)?.send(false, Some(source)),
+        Action::Extract { source } => load(&path)?.send(Job::Extract(source)),
         Action::Check => load(&path)?.request(false),
         Action::Disconnect => {
             match fs::remove_file(path) {

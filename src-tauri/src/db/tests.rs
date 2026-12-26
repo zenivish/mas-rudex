@@ -488,3 +488,26 @@ fn ringkasan_menghitung_langkah_per_tugas() {
     assert_eq!(task.checklist[1].label, "Kirim");
     assert!(detail(&mut db, None, "hilang").is_err());
 }
+
+#[test]
+fn upgrade_v07_ke_v08_menjaga_tugas() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate(&mut db, &MIGRATIONS[..4]).unwrap();
+    db.execute_batch(
+        "INSERT INTO tasks(id,title,status,created_at,updated_at)
+        VALUES('t','Latihan pointer','draft',0,0);
+        INSERT INTO checklist_items VALUES('i','t','Uji',0,1,0,0);",
+    )
+    .unwrap();
+    migrate(&mut db, MIGRATIONS).unwrap();
+    migrate(&mut db, MIGRATIONS).unwrap();
+    let saved: (String, bool) = db
+        .query_row(
+            "SELECT title,is_done FROM tasks JOIN checklist_items ON tasks.id=task_id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(saved, ("Latihan pointer".into(), true));
+    assert!(db.prepare("SELECT * FROM study_turns").is_ok());
+}

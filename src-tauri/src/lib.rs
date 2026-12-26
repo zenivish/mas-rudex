@@ -5,6 +5,7 @@ mod db;
 mod notifications;
 mod reminders;
 mod schedule;
+mod study;
 mod tasks;
 mod transfer;
 
@@ -163,6 +164,19 @@ async fn save_capture(
     .await
 }
 
+#[tauri::command]
+async fn study_task(
+    app: AppHandle,
+    id: String,
+    request: study::Action,
+) -> Result<Vec<study::Turn>, String> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "Folder aplikasi tidak tersedia.")?;
+    with_db(app, move |db| study::run(db, &dir, &id, request)).await
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -173,6 +187,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             ai_setup,
+            study_task,
             save_capture,
             transfer_data,
             list_semesters,

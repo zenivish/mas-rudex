@@ -15,7 +15,7 @@ use std::{
 use uuid::Uuid;
 
 // Urutan induk ke anak. Nama tabel dan kolom selalu berasal dari aplikasi.
-const TABLES: [&str; 10] = [
+const TABLES: [&str; 11] = [
     "semesters",
     "lecturers",
     "rooms",
@@ -24,10 +24,11 @@ const TABLES: [&str; 10] = [
     "meetings",
     "tasks",
     "checklist_items",
+    "study_turns",
     "reminder_options",
     "reminders",
 ];
-const FORMAT: &str = "mas-rudex/1";
+const FORMAT: &str = "mas-rudex/2";
 const MANUAL: &str = "cadangan.json";
 const PREVIOUS: &str = "sebelum-pemulihan.json";
 const INVALID: &str = "Isi cadangan tidak valid atau tidak lengkap. Pilih file lain.";
@@ -84,7 +85,11 @@ fn decode(text: &str) -> Result<CopyData, String> {
     if text.len() as u64 > LIMIT {
         return Err(LARGE.into());
     }
-    let data: CopyData = serde_json::from_str(text).map_err(|_| INVALID)?;
+    let mut data: CopyData = serde_json::from_str(text).map_err(|_| INVALID)?;
+    if data.format == "mas-rudex/1" && !data.tables.contains_key("study_turns") {
+        data.tables.insert("study_turns".into(), vec![]);
+        data.format = FORMAT.into();
+    }
     if data.format != FORMAT {
         return Err("Versi cadangan ini belum didukung.".into());
     }
@@ -258,7 +263,7 @@ pub fn run(
             Ok(
                 json!({"created":data.created_at,"active":active,"semesters":data.tables["semesters"].len(),
                 "courses":data.tables["courses"].len(),"meetings":data.tables["meetings"].len(),
-                "tasks":data.tables["tasks"].len()}),
+                "tasks":data.tables["tasks"].len(),"turns":data.tables["study_turns"].len()}),
             )
         }
         Action::Restore { text } => {
@@ -289,9 +294,23 @@ mod tests {
             INSERT INTO meetings VALUES ('m','c','r','lab',NULL,'2027-03-02',unixepoch('2027-03-02'),unixepoch('2027-03-02')+3600,'scheduled',0,0);
             INSERT INTO tasks(id,title,course_id,status,due_at,created_at,updated_at) VALUES ('t','Laporan 📚','c','doing',4070908800,0,0);
             INSERT INTO checklist_items VALUES ('i','t','Uji',0,1,0,0);
+            INSERT INTO study_turns VALUES(1,'t','Apa itu simpul?','Elemen daftar.',0,0);
             UPDATE reminder_options SET class_min=20;").unwrap();
         reminders::sync(&db, reminders::now()).unwrap();
         db
+    }
+
+    #[test]
+    fn cadangan_lama_tanpa_riwayat() {
+        let mut legacy: Value = serde_json::from_str(&snapshot(&sample()).unwrap()).unwrap();
+        legacy["format"] = json!("mas-rudex/1");
+        legacy["tables"]
+            .as_object_mut()
+            .unwrap()
+            .remove("study_turns");
+        let data = decode(&legacy.to_string()).unwrap();
+        assert!(data.tables["study_turns"].is_empty());
+        replace(&sample(), &data).unwrap();
     }
 
     #[test]

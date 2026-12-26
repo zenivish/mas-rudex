@@ -10,6 +10,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/002_meetings.sql"),
     include_str!("../migrations/003_tasks.sql"),
     include_str!("../migrations/004_reminders.sql"),
+    include_str!("../migrations/005_study.sql"),
 ];
 
 pub(crate) fn db_error(err: rusqlite::Error) -> String {

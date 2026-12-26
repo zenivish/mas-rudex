@@ -190,7 +190,7 @@
     {/if}
     <Agenda capture={()=>capture.open()} hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} openTask={id=>{navigate('Tugas');taskId=id}}/>
   {:else if page==='Tugas'}
-    <Tugas capture={()=>capture.open()} bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId}/>
+    <Tugas setup={()=>ai.open()} capture={()=>capture.open()} bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId}/>
   {:else if active && page !== 'Semester'}
     <nav class="academic-nav" aria-label="Data kuliah">
       {#each pages as item}<button aria-current={page===item?'page':undefined} onclick={()=>navigate(item)}>{item}</button>{/each}
