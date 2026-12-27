@@ -5,6 +5,8 @@
 
   import { invoke } from '@tauri-apps/api/core';
   import Capture from './Capture.svelte';
+  import Agent from './Agent.svelte';
+  import Remove from './Remove.svelte';
   import Ai from './Ai.svelte';
   import Data from './Data.svelte';
   import Agenda from './Agenda.svelte';
@@ -12,8 +14,8 @@
   import Tugas from './Tugas.svelte';
   import Tema from './Tema.svelte';
   import Kuliah from './Kuliah.svelte';
-  import { Calendar, SquareCheck, CalendarDays, CalendarClock, BookOpen, Users, DoorClosed, Layers, Search, ChevronsLeft, ChevronsRight, GraduationCap, ChevronDown, HardDrive, Settings, Menu, Plus, ScanText, X, Palette, Cpu } from '@lucide/svelte';
-  import type { Board } from './lib/api/tasks';
+  import { MessageCircle, Calendar, SquareCheck, CalendarDays, CalendarClock, BookOpen, Users, DoorClosed, Layers, Search, ChevronsLeft, ChevronsRight, GraduationCap, ChevronDown, HardDrive, Settings, Menu, Plus, ScanText, X, Palette, Cpu } from '@lucide/svelte';
+  import type { Board, Proposal } from './lib/api/tasks';
   import { pages, type Page } from './lib/api/academics';
 
   type Screen = Page | 'Semester' | 'Tugas' | 'Hari ini' | 'Kalender';
@@ -27,6 +29,21 @@
   let panel=$state<Data>()!;
   let capture=$state<Capture>()!;
   let ai=$state<Ai>()!;
+  let agent=$state<Agent>()!;
+  let removal=$state<Remove>()!;
+  let proposal=$state<Proposal>();
+  async function removed(){
+    calendarDay='';
+    guideHidden=false;
+    messages=[];
+    missed=0;
+    await load();
+    notice='Semester dihapus.';
+  }
+  function review(plan:Proposal){
+    if(page==='Tugas')tasks.review(plan);
+    else if(navigate('Tugas'))proposal=plan;
+  }
   let tasks=$state<Tugas>()!;
   async function restored(){
     messages=[];
@@ -60,6 +77,7 @@
     error = notice = '';
     courseForTask = '';
     taskId=null;
+    proposal=undefined;
     if (next==='Semester') calendarDay='';
     page = next;
     return true;
@@ -97,6 +115,7 @@
     {label:'Data dan cadangan',icon:HardDrive,run:()=>panel.open()}
   ];
   const create=[
+    {label:'Agen akademik',icon:MessageCircle,run:()=>agent.open()},
     {label:'Catat tugas',icon:Plus,run:()=>openTask('new')},
     {label:'Dibantu AI',icon:ScanText,run:()=>capture.open()}
   ];
@@ -257,6 +276,7 @@
     {#if ready}
       <button class="plain semester" disabled={busy} onclick={()=>visit('Semester')}><GraduationCap/><span>{active?.label??'Semester'}</span><ChevronDown size={17}/></button>
       <div class="tools">
+        <button class="plain scan" onclick={()=>agent.open()}><MessageCircle size={19}/>Agen akademik</button>
         <button class="plain scan" onclick={()=>capture.open()} title="Catat dari teks, gambar, atau PDF"><ScanText size={19}/>Dibantu AI</button>
         <Pengingat bind:missed bind:messages/>
         <button class="add" aria-keyshortcuts="Control+n" disabled={busy} onclick={()=>openTask('new')} title="Catat tugas (Ctrl + N)"><Plus size={20}/>Catat tugas</button>
@@ -269,6 +289,8 @@
       {#each primary as item}{@render link(item,icons[item])}{/each}
       <button aria-current={academic.includes(page)?'page':undefined} onclick={()=>show('Menu')}><Menu size={21}/>Menu</button>
     </nav>
+    <Agent bind:this={agent} semester={active} setup={()=>ai.open()} {review} {openTask}/>
+    <Remove bind:this={removal}/>
     <Ai bind:this={ai}/><Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/>
   {/if}
   <Tema bind:this={theme}/>
@@ -307,7 +329,7 @@
     {/if}
     <Agenda capture={()=>capture.open()} hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} {openTask}/>
   {:else if page==='Tugas'}
-    <Tugas setup={()=>ai.open()} bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId}/>
+    <Tugas setup={()=>ai.open()} bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId} {proposal}/>
   {:else if active && page !== 'Semester'}
     <Kuliah semester={active} {page} {navigate} addTask={id=>{navigate('Tugas');courseForTask=id}}/>
   {:else}
@@ -365,6 +387,7 @@
                 {:else}<span>Arsip</span><button class="quiet" disabled={busy} onclick={()=>choose(item)} aria-label={'Aktifkan kembali '+item.label}>Aktifkan kembali</button>{/if}
                 {#if item.state!=='archived'}<button class="quiet" disabled={busy||editing===item.id} onclick={()=>archive(item)} aria-label={'Arsipkan '+item.label}>Arsipkan</button>{/if}
                 {#if item.state !== 'archived'}<button class="quiet" disabled={busy || editing === item.id} onclick={() => edit(item)} aria-label={'Edit ' + item.label}>{editing === item.id ? 'Sedang diedit' : 'Edit'}</button>{/if}
+                <button class="quiet" disabled={busy||dirty||editing===item.id} title={dirty?'Simpan atau batalkan edit semester dulu':undefined} aria-label={'Hapus '+item.label} onclick={()=>removal.open(item.id,null,removed)}>Hapus</button>
               </div>
             </li>
           {/each}
@@ -410,6 +433,8 @@
   .tools {flex-shrink:0}
   .tools :global(.bell) {border:none}
   .scan {font-size:14px}
+  .history li {flex-wrap:wrap}
+  .history .controls {margin-left:auto}
   .add {padding:8px 14px;gap:7px}
   .missed {overflow-wrap:anywhere;line-height:1.55;justify-content:space-between;background:var(--panel);padding:12px 16px;margin-bottom:20px;border-radius:10px}
   dialog {overflow-wrap:anywhere;padding:14px}

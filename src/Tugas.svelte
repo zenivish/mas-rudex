@@ -8,11 +8,11 @@
 
   import Complete from './lib/components/Complete.svelte';
   import { SlidersHorizontal, X, BookOpen, Clock, FileText, MessageCircle, Pencil, Plus } from '@lucide/svelte';
-  let {setup,semester, navigate, courseId, openId}: {setup:()=>void;semester?: Semester; navigate: (page:'Semester'|'Mata kuliah')=>void; courseId:string; openId:string|null} = $props();
-  import { states, levels, type Task, type TaskSummary, type Board } from './lib/api/tasks';
+  let {setup,semester, navigate, courseId, openId, proposal}: {setup:()=>void;semester?: Semester; navigate: (page:'Semester'|'Mata kuliah')=>void; courseId:string; openId:string|null;proposal?:Proposal} = $props();
+  import { duration, ranked, type Proposal, states, levels, type Task, type TaskSummary, type Board } from './lib/api/tasks';
   type Change = {action:'save';data:Task}|{action:'delete';id:string}
     |{action:'set_submitted';id:string;submitted:boolean}|{action:'set_step';id:string;step:string;done:boolean};
-  const blank = ():Task=>({id:null,title:'',course_id:null,status:'todo',priority:'normal',due_at:null,submitted_at:null,
+  const blank = ():Task=>({id:null,title:'',course_id:null,status:'todo',priority:'normal',estimate_minutes:null,due_at:null,submitted_at:null,
     requirements:'',description:'',work_type:null,submission_url:'',checklist:[]});
 
   let board = $state.raw<Board>();
@@ -35,6 +35,8 @@
   let modal=$state<HTMLDialogElement>()!;
   let titleInput=$state<HTMLInputElement>()!;
   let form = $state<Task>(blank());
+  let smart=$state(false);
+  let reviewing=$state(false);
   let deadline = $state('');
   let dirty=false;
   let extras = $state(false);
@@ -57,7 +59,8 @@
     return delta===0?'Hari ini':delta===1?'Besok':groupDate.format(date);
   }
   let filterText = $derived(query.trim().toLocaleLowerCase('id'));
-  let matches = $derived(board?.tasks.filter(t=>
+  let sorted=$derived(board && smart && !finished?[...ranked(board), ...board.tasks.filter(t=>t.status==='draft')]:board?.tasks);
+  let matches = $derived(sorted?.filter(t=>
     (t.status==='submitted')===finished &&
     (!filterText || t.title.toLocaleLowerCase('id').includes(filterText)) &&
     (!course || t.course_id===course) && (!priority || t.priority===priority) &&
@@ -72,6 +75,13 @@
     results?.scrollIntoView({block:'nearest'});
   }
   let offset = $derived(board?.offset_seconds ?? 0);
+
+  function sortTasks(){
+    smart=!smart;
+    page=0;
+    detail=undefined;
+    if(smart)void request();
+  }
 
   function resetFilters() {
     query=course=status=priority='';
@@ -122,6 +132,14 @@
     await tick();
     document.getElementById('task-'+id)?.focus();
   }
+  export function review(plan:Proposal) {
+    const item=board?.tasks.find(t=>t.id===plan.id);
+    if(!courses.has(plan.course) || (plan.id && (!item || item.course_id!==plan.course || item.status==='submitted' || item.status==='draft'))){
+      error='Tugas atau mata kuliah sudah berubah. Buka kembali agen.';
+      return;
+    }
+    void open(item,plan.course,plan);
+  }
   export function jump(id:string) {
     if(id==='new')return void open();
     const item=board?.tasks.find(t=>t.id===id);
@@ -140,7 +158,8 @@
   onMount(()=>{
     void request().then(()=>{
       if (!board || !mounted) return;
-      if (courseId && courses.has(courseId)) void open(undefined,courseId);
+      if(proposal)review(proposal);
+      else if (courseId && courses.has(courseId)) void open(undefined,courseId);
       else if(openId) jump(openId);
     });
     const refresh=()=>{if(!document.hidden)now=Date.now()};
@@ -158,7 +177,7 @@
     error='';
   }
 
-  async function open(item?:TaskSummary,selected='') {
+  async function open(item?:TaskSummary,selected='',plan?:Proposal) {
     if(busy || !mounted)return;
     if (item) {
       busy=true;
@@ -175,7 +194,15 @@
     if (!item) form.course_id=selected||course||null;
     deadline=form.due_at===null?'':localDate(form.due_at).toISOString().slice(0,16);
     extras=Boolean(form.description || form.submission_url || form.work_type || form.priority!=='normal');
-    dirty=false;
+    reviewing=!!plan;
+    if(plan){
+      deadline=plan.due;
+      if(!item){
+        form.title=plan.title;
+        form.estimate_minutes=plan.minutes;
+      }
+    }
+    dirty=reviewing;
     error=notice='';
     editing=true;
     await tick();
@@ -196,6 +223,7 @@
     if (!form.title.trim()) {error='Isi judul tugas dulu.';titleInput.focus();return;}
     if (!draft && !form.course_id) {error='Pilih mata kuliah atau simpan sebagai draf.';return;}
     const data:Task = $state.snapshot(form);
+    data.estimate_minutes??=null;
     data.status=draft?'draft':form.status==='draft'?'todo':form.status;
     data.due_at=deadline?Date.parse(deadline+'Z')/1000-offset:null;
     if (data.checklist.some(i=>!i.label.trim())) {error='Isi atau hapus langkah yang masih kosong.';return;}
@@ -265,6 +293,15 @@
         {/each}
         <button class="link toggle" aria-expanded={expanded} onclick={()=>expanded=!expanded}><SlidersHorizontal size={18}/>Filter{filterCount||query?' ('+(filterCount+Number(!!query))+')':''}</button>
       </div>
+      {#if !finished}
+        <div class="order">
+          <button class="link" aria-pressed={smart} disabled={busy} onclick={sortTasks}>
+            {smart?'✓ ':''}Smart Priority
+          </button>
+          <span>{smart?'Urutan saran':'Urutan tenggat'}</span>
+        </div>
+        {#if smart}<p class="reason">Tugas terlambat didahulukan. Urutan berikutnya memperhitungkan tenggat, waktu kelas, prioritas, dan sisa pekerjaan. Draf ada di akhir.</p>{/if}
+      {/if}
       {#if expanded}
       <div class="filters" oninput={()=>{page=0;detail=undefined}}>
         <div class="search">
@@ -295,7 +332,10 @@
       </div>
       {#if !matches.length}<p class="intro">{query||filterCount?'Tidak ada tugas yang cocok. Coba ubah pencarian atau filter.':finished?'Belum ada tugas yang dikumpulkan.':'Semua tugas sudah dikumpulkan.'}</p>{/if}
       {#each visible as task,i (task.id)}
-        {#if !i || group(visible[i-1])!==group(task)}<h3 class="when">{group(task)}</h3>{/if}
+        {#if smart && !finished}
+          {#if !i && task.status!=='draft'}<h3 class="when">Urutan pengerjaan</h3>{/if}
+          {#if task.status==='draft' && (!i || visible[i-1].status!=='draft')}<h3 class="when">Draf</h3>{/if}
+        {:else if !i || group(visible[i-1])!==group(task)}<h3 class="when">{group(task)}</h3>{/if}
         <div class={{entry:true,chosen:task.id===detail?.id}}>
           <Complete {task} disabled={busy} change={complete}/>
           <button class="row" id={'task-'+task.id} onclick={()=>inspect(task)} disabled={busy} aria-label={'Buka '+task.title} aria-describedby={'meta-'+task.id+' due-'+task.id}>
@@ -304,9 +344,11 @@
               <span id={'meta-'+task.id}>{courses.get(task.course_id??'')??'Tanpa mata kuliah'}{task.priority!=='normal'?' · Prioritas '+levels[task.priority].toLowerCase():''}
                 {#if task.status!=='todo'&&!finished} · {states[task.status]}{/if}
                 {#if task.steps} · {task.done}/{task.steps}{/if}
+                {#if task.remaining_minutes!==null && !finished} · {task.remaining_minutes?'Sisa '+duration(task.remaining_minutes):'Langkah selesai'}{/if}
               </span>
             </span>
             <span class="due" id={'due-'+task.id}>
+              {#if smart && !finished}<span>{group(task)}</span>{/if}
               {#if late(task)}<b>Terlambat</b>{/if}
               {task.due_at!==null?localDate(task.due_at).toISOString().slice(11,16):''}
             </span>
@@ -330,7 +372,13 @@
       <dl>
         <dt><BookOpen size={18}/>Mata kuliah</dt><dd>{courses.get(data.course_id??'')??'Belum dipilih'}</dd>
         <dt><Clock size={18}/>Tenggat</dt><dd>{data.due_at===null?'Belum ditentukan':showTime(data.due_at)}</dd>
+        {#if data.estimate_minutes}
+          <dt><Clock size={18}/>Estimasi</dt><dd>{duration(data.estimate_minutes)}{#if item.steps && !finished} · Sisa {duration(item.remaining_minutes!)}{/if}</dd>
+        {/if}
       </dl>
+      {#if item.slack_minutes!==null && data.estimate_minutes && !late(item) && item.slack_minutes<0}
+        <p role="status">Waktu di luar jam kelas kurang sekitar {duration(-item.slack_minutes)} untuk menyelesaikan tugas ini.</p>
+      {/if}
       {#if data.requirements}<h3>Ketentuan</h3><p>{data.requirements}</p>{/if}
       {#if data.description}<h3>Catatan</h3><p>{data.description}</p>{/if}
       <h3>Langkah pengerjaan <small>{item.done} dari {item.steps}</small></h3>
@@ -365,6 +413,7 @@
       </div>
       <div class="fields">
       <fieldset disabled={busy}>
+        {#if reviewing}<p class="plan">Usulan agen belum disimpan. Periksa judul, mata kuliah dan tenggat sebelum menyimpan.</p>{/if}
         <label>Judul tugas<input bind:this={titleInput} bind:value={form.title} required maxlength="200" placeholder="Contoh: Laporan linked list"/></label>
         {#if courses.size}
           <div class="dates">
@@ -393,6 +442,10 @@
         {:else}
           <p>Simpan sebagai draf dulu. Setelah {semester?'menambah mata kuliah':'membuat semester dan mata kuliah'}, buka draf ini untuk mengisi tenggat.</p>
         {/if}
+        <label>Estimasi total (menit)
+          <input type="number" min="1" max="60000" step="1" placeholder="Contoh: 90" bind:value={form.estimate_minutes}/>
+        </label>
+        <p>{form.estimate_minutes?duration(form.estimate_minutes)+'. ':''}Opsional. Sisa waktu dihitung dengan membagi estimasi rata ke setiap langkah.</p>
         <label>Ketentuan<textarea rows="2" bind:value={form.requirements} placeholder="Format file, batas halaman, atau instruksi dosen"></textarea></label>
         <div class="checklist">
           <div class="top"><strong>Checklist</strong><button class="link" type="button" onclick={addStep}>Tambah langkah</button></div>
@@ -456,6 +509,12 @@
   .switch .link {padding-inline:12px;border-radius:0;color:var(--soft);border-bottom:2px solid transparent}
   .switch [aria-pressed=true] {color:var(--highlight);border-bottom-color:currentColor}
   .switch .toggle {margin-left:auto}
+  .order {display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--soft);font-size:14px;padding-top:6px}
+  .order .link[aria-pressed=true] {background:var(--hover);color:var(--highlight)}
+  .reason, .plan {color:var(--soft);line-height:1.45;font-size:14px;margin:8px 0}
+  .due {max-width:40%;overflow-wrap:anywhere}
+  .order button {padding-inline:10px}
+  .plan {border-left:2px solid var(--highlight);padding-left:12px}
   .compact {position:absolute;width:1px;height:1px;overflow:hidden;padding:0;min-height:0;clip-path:inset(50%)}
   .when {color:var(--soft);font-size:17px;margin:14px 0 6px;font-weight:550}
   .entry+.when {border-top:1px solid var(--line);padding-top:15px}

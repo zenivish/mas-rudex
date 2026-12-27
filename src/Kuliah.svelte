@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import Remove from './Remove.svelte';
+  let removal:Remove;
   import Campus from './lib/components/Campus.svelte';
   import { academicData, kinds, type AcademicData, type Page, type Meeting, type Course, type Room, type Lecturer } from './lib/api/academics';
   import { zones, type Semester } from './lib/api/semesters';
@@ -140,6 +142,7 @@
   let showSchedule = $derived(page==='Jadwal');
   let type = $derived<Form>(page==='Mata kuliah'?'course':page==='Dosen'?'lecturer':page==='Ruangan'?'room':'meeting');
 </script>
+<Remove bind:this={removal}/>
 
 {#if !info}
   {#if error}<p role="alert">{error}</p><button onclick={()=>request()}>Coba lagi</button>
@@ -231,7 +234,7 @@
               </div>
               <div class="controls">
                 {#if page==='Mata kuliah'}<button class="link" disabled={busy} onclick={()=>addTask(item.id)}>Catat tugas</button>{/if}
-                <button class="link" disabled={busy} onclick={()=>remove('remove_'+type,item.id,item.name)}>Hapus</button>
+                <button class="link" disabled={busy} onclick={()=>type==='course'?removal.open(semester.id,item.id,()=>request(null,item.name+' dihapus.')):remove('remove_'+type,item.id,item.name)}>Hapus</button>
                 <button class="quiet" disabled={busy} onclick={()=>open(type,item)}>Edit</button>
               </div>
             </li>

@@ -289,6 +289,7 @@ pub fn save(
             let task = Task {
                 id: None,
                 title: work.title,
+                estimate_minutes: None,
                 course_id: course.clone(),
                 due_at,
                 requirements: Some(work.requirements),

@@ -215,6 +215,7 @@ fn draf_tanpa_semester_bisa_dibuka_lagi() {
     };
     let mut task = Task {
         id: None,
+        estimate_minutes: None,
         title: "  Laporan linked list  ".into(),
         course_id: None,
         due_at: None,
@@ -531,4 +532,19 @@ fn upgrade_v08_ke_v09_mempertahankan_riwayat() {
         .unwrap();
     assert_eq!(answer, "Simpul");
     assert!(db.prepare("SELECT content FROM reports").is_ok());
+}
+
+#[test]
+fn upgrade_v010_preserves_deadlines_and_checklist() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate(&mut db, &MIGRATIONS[..6]).unwrap();
+    db.execute_batch("INSERT INTO semesters VALUES ('s','Genap','2027-03-01','2027-06-30','Asia/Makassar','active',0,0);
+        INSERT INTO courses VALUES ('c','s','Algoritma',NULL,'2A',3,0,0);
+        INSERT INTO tasks(id,course_id,title,status,due_at,created_at,updated_at) VALUES ('t','c','Kuis','doing',4070908800,0,0);
+        INSERT INTO checklist_items VALUES ('i','t','Cek',0,1,0,0);").unwrap();
+    migrate(&mut db, MIGRATIONS).unwrap();
+    let task = crate::tasks::detail(&mut db, Some("s"), "t").unwrap();
+    assert_eq!(task.due_at, Some(4070908800));
+    assert!(task.estimate_minutes.is_none());
+    assert!(task.checklist[0].is_done);
 }

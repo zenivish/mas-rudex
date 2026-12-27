@@ -3,14 +3,14 @@
   import { invoke } from '@tauri-apps/api/core';
 
   let {disabled,dirty,restored}: {disabled:boolean;dirty:boolean;restored:()=>Promise<void>}=$props();
-  type Dates={manual:number|null;previous:number|null};
+  type Dates={manual:number|null;previous:number|null;deleted:number|null};
   type Preview={created:number;active:string|null;semesters:number;courses:number;meetings:number;tasks:number;turns:number;reports:number};
   const date=(seconds:number)=>new Date(seconds*1000).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const send=<T,>(action:string,args:Record<string,unknown>={})=>invoke<T>('transfer_data',{request:{action,...args}});
   let dialog:HTMLDialogElement;
   let picker=$state<HTMLInputElement>()!;
   let back=$state<HTMLButtonElement>()!;
-  let dates=$state<Dates>({manual:null,previous:null});
+  let dates=$state<Dates>({manual:null,previous:null,deleted:null});
   let preview=$state<Preview>();
   let source=$state('');
   let text='';
@@ -50,11 +50,11 @@
     });
   }
 
-  function check(file?:File,previous=false) {
+  function check(file?:File,previous=false,deleted=false) {
     void attempt(async()=>{
       if(file && file.size>32*1024*1024)throw 'Pilih file JSON berukuran maksimal 32 MiB.';
-      source=file?.name??(previous?'Sebelum pemulihan terakhir':'Cadangan manual');
-      const content=file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):await send<string>('read',{previous});
+      source=file?.name??(deleted?'Sebelum penghapusan terakhir':previous?'Sebelum pemulihan terakhir':'Cadangan manual');
+      const content=file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):await send<string>(deleted?'read_deleted':'read',{previous});
       preview=await send<Preview>('preview',{text:content});
       text=content;
       dialog.scrollTop=0;
@@ -118,6 +118,12 @@
           <button disabled={busy} onclick={()=>save(true)}>{dates.manual?'Perbarui':'Cadangkan'}</button>
         </div>
       </div>
+      {#if dates.deleted}
+        <div class="line">
+          <div>Sebelum penghapusan terakhir<small>{date(dates.deleted)}</small></div>
+          <button class="quiet" disabled={busy||dirty} onclick={()=>check(undefined,false,true)}>Buka salinan penghapusan</button>
+        </div>
+      {/if}
       {#if dates.previous}
         <div class="line">
           <div>Sebelum pemulihan terakhir<small>{date(dates.previous)}</small></div>

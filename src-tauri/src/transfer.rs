@@ -29,7 +29,8 @@ const TABLES: [&str; 12] = [
     "reminder_options",
     "reminders",
 ];
-const FORMAT: &str = "mas-rudex/3";
+const FORMAT: &str = "mas-rudex/4";
+const DELETED: &str = "sebelum-penghapusan.json";
 const MANUAL: &str = "cadangan.json";
 const PREVIOUS: &str = "sebelum-pemulihan.json";
 const INVALID: &str = "Isi cadangan tidak valid atau tidak lengkap. Pilih file lain.";
@@ -93,6 +94,13 @@ fn decode(text: &str) -> Result<CopyData, String> {
     }
     if data.format == "mas-rudex/2" && !data.tables.contains_key("reports") {
         data.tables.insert("reports".into(), vec![]);
+        data.format = "mas-rudex/3".into();
+    }
+    if data.format == "mas-rudex/3" {
+        for task in data.tables.get_mut("tasks").ok_or(INVALID)? {
+            task.entry("estimate_minutes".to_owned())
+                .or_insert(Value::Null);
+        }
         data.format = FORMAT.into();
     }
     if data.format != FORMAT {
@@ -213,9 +221,89 @@ pub enum Action {
     Status,
     Backup,
     Export,
-    Read { previous: bool },
-    Preview { text: String },
-    Restore { text: String },
+    Read {
+        previous: bool,
+    },
+    ReadDeleted,
+    Remove {
+        semester_id: String,
+        course_id: Option<String>,
+        expected: Option<Value>,
+        keep_tasks: bool,
+    },
+    Preview {
+        text: String,
+    },
+    Restore {
+        text: String,
+    },
+}
+
+// Gunakan transaksi yang sama untuk memeriksa cakupan, membuat cadangan dan menghapus.
+fn remove(
+    db: &mut Connection,
+    dir: &Path,
+    semester: &str,
+    course: Option<&str>,
+    expected: Option<Value>,
+    keep: bool,
+) -> Result<Value, String> {
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(db_error)?;
+    let scope = "SELECT id FROM courses WHERE semester_id=?1 AND (?2 IS NULL OR id=?2)";
+    let args = rusqlite::params![semester, course];
+    let preview = tx
+        .query_row(
+            &format!(
+                "SELECT
+        coalesce(c.name,s.label), s.state,
+        (SELECT count(*) FROM courses WHERE id IN ({scope})),
+        (SELECT count(*) FROM meetings WHERE course_id IN ({scope})),
+        (SELECT count(*) FROM tasks WHERE course_id IN ({scope})),
+        (SELECT count(*) FROM reports r JOIN tasks t ON t.id=r.task_id WHERE course_id IN ({scope}))
+        FROM semesters s LEFT JOIN courses c ON c.semester_id=s.id AND c.id=?2
+        WHERE s.id=?1 AND (?2 IS NULL OR (c.id IS NOT NULL AND s.state='active'))"
+            ),
+            args,
+            |row| {
+                Ok(
+                    json!({"name":row.get::<_,String>(0)?,"state":row.get::<_,String>(1)?,
+            "courses":row.get::<_,i64>(2)?,"meetings":row.get::<_,i64>(3)?,
+            "tasks":row.get::<_,i64>(4)?,"reports":row.get::<_,i64>(5)?}),
+                )
+            },
+        )
+        .map_err(|_| "Semester atau mata kuliah sudah berubah. Buka ulang daftarnya.")?;
+    let Some(expected) = expected else {
+        return Ok(preview);
+    };
+    if preview != expected {
+        return Err("Isi data berubah. Periksa ulang sebelum menghapus.".into());
+    }
+    let backup = snapshot(&tx)?;
+    let work = if keep {
+        "UPDATE tasks SET course_id=NULL,status='draft',due_at=NULL,submitted_at=NULL,updated_at=unixepoch()"
+    } else {
+        "DELETE FROM tasks"
+    };
+    for command in [work, "DELETE FROM meetings", "DELETE FROM course_lecturers"] {
+        tx.execute(&format!("{command} WHERE course_id IN ({scope})"), args)
+            .map_err(db_error)?;
+    }
+    tx.execute(
+        "DELETE FROM courses WHERE semester_id=?1 AND (?2 IS NULL OR id=?2)",
+        args,
+    )
+    .map_err(db_error)?;
+    if course.is_none() {
+        tx.execute("DELETE FROM semesters WHERE id=?1", [semester])
+            .map_err(db_error)?;
+    }
+    reminders::sync(&tx, reminders::now())?;
+    write_file(&dir.join(DELETED), backup.as_bytes())?;
+    tx.commit().map_err(db_error)?;
+    Ok(preview)
 }
 
 pub fn run(
@@ -227,7 +315,9 @@ pub fn run(
     let manual = dir.join(MANUAL);
     let previous = dir.join(PREVIOUS);
     match action {
-        Action::Status => Ok(json!({"manual":timestamp(&manual),"previous":timestamp(&previous)})),
+        Action::Status => Ok(
+            json!({"manual":timestamp(&manual),"previous":timestamp(&previous),"deleted":timestamp(&dir.join(DELETED))}),
+        ),
         Action::Backup | Action::Export => {
             let path = if matches!(action, Action::Export) {
                 let folder = downloads.ok_or("Folder Unduhan tidak ditemukan.")?;
@@ -247,9 +337,26 @@ pub fn run(
             write_file(&path, text.as_bytes())?;
             Ok(json!(path.to_string_lossy()))
         }
-        Action::Read { previous: before } => {
+        Action::Remove {
+            semester_id,
+            course_id,
+            expected,
+            keep_tasks,
+        } => remove(
+            db,
+            dir,
+            &semester_id,
+            course_id.as_deref(),
+            expected,
+            keep_tasks,
+        ),
+        Action::Read { .. } | Action::ReadDeleted => {
             let mut text = String::new();
-            let path = if before { previous } else { manual };
+            let path = match action {
+                Action::ReadDeleted => dir.join(DELETED),
+                Action::Read { previous: true } => previous,
+                _ => manual,
+            };
             fs::File::open(path)
                 .map_err(|_| "Cadangan lokal tidak ditemukan.")?
                 .take(LIMIT + 1)
@@ -310,8 +417,83 @@ mod tests {
     }
 
     #[test]
+    fn deletion_rolls_back_if_backup_fails() {
+        let mut db = sample();
+        let missing = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        let preview = remove(&mut db, &missing, "s", None, None, false).unwrap();
+        let before = decode(&snapshot(&db).unwrap()).unwrap();
+        assert!(remove(&mut db, &missing, "s", None, Some(preview), false).is_err());
+        assert_eq!(
+            before.tables,
+            decode(&snapshot(&db).unwrap()).unwrap().tables
+        );
+    }
+
+    #[test]
+    fn deletion_checks_scope_and_recovers() {
+        let mut db = sample();
+        let dir = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        db.execute("UPDATE meetings SET state='cancelled'", [])
+            .unwrap();
+        db.execute("UPDATE tasks SET estimate_minutes=75", [])
+            .unwrap();
+        assert!(remove(&mut db, &dir, "s", Some("x"), None, true).is_err());
+        let preview = remove(&mut db, &dir, "s", Some("c"), None, true).unwrap();
+        assert_eq!(preview["meetings"], 1);
+        assert!(remove(&mut db, &dir, "s", Some("c"), Some(json!({})), true).is_err());
+        fs::create_dir(&dir).unwrap();
+        remove(&mut db, &dir, "s", Some("c"), Some(preview), true).unwrap();
+        assert_eq!(
+            db.query_row("SELECT status FROM tasks", [], |r| r.get::<_, String>(0))
+                .unwrap(),
+            "draft"
+        );
+        let backup = run(&mut db, &dir, None, Action::ReadDeleted).unwrap();
+        run(
+            &mut db,
+            &dir,
+            None,
+            Action::Restore {
+                text: backup.as_str().unwrap().into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            db.query_row("SELECT estimate_minutes FROM tasks", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            75
+        );
+        let semester = remove(&mut db, &dir, "s", None, None, false).unwrap();
+        assert_eq!(semester["reports"], 1);
+        remove(&mut db, &dir, "s", None, Some(semester), false).unwrap();
+        for (table, n) in [
+            ("semesters", 0),
+            ("reports", 0),
+            ("tasks", 0),
+            ("lecturers", 1),
+            ("rooms", 1),
+        ] {
+            assert_eq!(
+                db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                n
+            );
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn cadangan_lama_tanpa_riwayat() {
         let mut legacy: Value = serde_json::from_str(&snapshot(&sample()).unwrap()).unwrap();
+        legacy["tables"]["tasks"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("estimate_minutes");
+        legacy["format"] = json!("mas-rudex/3");
+        let upgraded = decode(&legacy.to_string()).unwrap();
+        assert_eq!(upgraded.tables["tasks"][0]["estimate_minutes"], Value::Null);
         legacy["tables"].as_object_mut().unwrap().remove("reports");
         legacy["format"] = json!("mas-rudex/2");
         let v2 = decode(&legacy.to_string()).unwrap();

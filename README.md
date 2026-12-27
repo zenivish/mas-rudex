@@ -1,14 +1,43 @@
 # Mas Rudex
 
-Mas Rudex v0.10.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v0.11.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.10.0) · [Uji v0.10](docs/uji-v010.md) · [Belajar Rust lewat satu klik](docs/belajar-rust-v010.md)
+[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.11.0) · [Uji v0.11](docs/uji-v011.md) · [Belajar Rust lewat Smart Priority](docs/belajar-rust-v011.md)
 
-**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.10 memakai struktur database yang sama dengan v0.9.
+**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. Saat pertama dibuka, v0.11 menambahkan estimasi ke database. Versi lama tidak bisa membuka database yang sudah diperbarui.
+
+## Agen akademik
+
+Klik **Agen akademik** di atas atau buka **Menu** di jendela sempit. Tiga saran tugas teratas dihitung di perangkat. Untuk bertanya tentang jadwal, meminta rencana belajar atau mengusulkan perubahan, hubungkan penyedia AI pilihanmu.
+
+1. Tulis pertanyaan, misalnya “Besok aku kuliah di mana?” atau “Jadwalkan ulang tenggat laporan linked list ke Jumat pukul 18.00”.
+2. Buka **Data yang dikirim**. Nama mata kuliah, rentang semester dan waktu kampus selalu disertakan. Tugas aktif dan jadwal tujuh hari bisa dimatikan. Untuk mencari tugas berdasarkan pengajar, centang **Nama dosen**. Agen tidak menyertakan kontak, isi laporan atau riwayat asisten dalam ringkasan.
+3. Periksa tujuan, lalu klik **Kirim ke agen**. Setiap pertanyaan berdiri sendiri. Periksa kembali jawaban AI, terutama tanggal dan jam.
+4. Agen dapat mengusulkan satu tugas baru atau perubahan satu tenggat. Pilih **Abaikan** atau **Periksa isian**. Perubahan berlaku setelah kamu menyimpan formulir tugas.
+
+![Contoh jawaban dengan penyedia simulasi](docs/agen-v011.png)
+
+## Estimasi dan Smart Priority
+
+Isi **Estimasi total (menit)** saat membuat atau mengedit tugas. Untuk tugas 120 menit dengan tiga langkah yang sama beratnya, satu centang menyisakan 80 menit. Tanpa langkah, estimasi tetap utuh. Kolom ini boleh dikosongkan.
+
+Aktifkan **Smart Priority** di tab Aktif halaman Tugas. Rust mendahulukan tugas terlambat, lalu menghitung waktu menuju tenggat dikurangi waktu kuliah dan sisa pekerjaan. Prioritas tinggi menaikkan urutan. [Lihat cara hitung dan batasnya](docs/belajar-rust-v011.md). Fitur ini bekerja tanpa koneksi AI.
+
+![Perkiraan sisa waktu dan urutan tugas](docs/smart-v011.png)
+
+## Menghapus mata kuliah atau semester
+
+Buka **Mata kuliah** atau **Semester**, pilih **Hapus** di baris yang sesuai, lalu periksa dampaknya. Pertemuan yang sudah dibatalkan ikut terhapus. Data dosen dan ruangan tetap tersedia. Gunakan **Arsipkan** jika kamu ingin mempertahankan riwayat semester.
+
+- Secara bawaan tugas berubah menjadi draf tanpa kelas, tenggat atau status pengumpulan. Checklist, estimasi, riwayat asisten dan laporan tetap tersimpan.
+- Jika centang simpan draf dilepas, seluruh tugas dalam pilihan beserta isinya ikut dihapus. Menghapus semester aktif tidak otomatis mengaktifkan semester lain.
+- Sebelum menghapus, aplikasi menyimpan satu cadangan JSON lokal. Penghapusan dibatalkan jika pembuatan cadangan gagal, termasuk jika melebihi batas 32 MiB. Untuk memulihkan **seluruh data** ke kondisi sebelum penghapusan terakhir, buka **Data dan cadangan → Buka salinan penghapusan**. Ekspor dahulu bila ingin menyimpan perubahan yang lebih baru.
+
+![Pratinjau penghapusan](docs/hapus-v011.png)
 
 ![Agenda dengan jadwal, ruang kelas dan tenggat](docs/agenda-v010.png)
 
-## Yang baru di v0.10
+## Agenda harian dan navigasi
 
 - Pilih tanggal di baris mingguan atau gunakan tombol panah untuk melihat jadwal dan tenggat pada hari itu. Klik **Hari ini** untuk kembali.
 - Tekan **Ctrl + K** untuk membuka menu atau mencari tugas lewat judul dan nama mata kuliah. Gunakan ↑ dan ↓, lalu Enter.
@@ -106,7 +135,7 @@ Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rud
 
 ![Pratinjau pemulihan dengan data contoh](docs/pemulihan-v05.png)
 
-**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.10, termasuk lewat mode pengembangan. Jika kamu memakai versi sebelum v0.9, aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
+**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.11, termasuk lewat mode pengembangan. Jika kamu memakai versi sebelum v0.11, aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
 
 ## Agenda harian
 
@@ -167,7 +196,7 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 
 ## Di mana data disimpan?
 
-Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`. Folder yang sama menyimpan satu cadangan manual `cadangan.json` dan satu salinan otomatis `sebelum-pemulihan.json` setelah fitur tersebut digunakan. Versi pengembangan dan versi rilis dengan ID aplikasi yang sama memakai lokasi yang sama. Tes Rust memakai basis data sementara terpisah. Tutup Mas Rudex sebelum membuat salinan manual. Jangan masukkan berkas basis data atau informasi pribadi ke Git.
+Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`. Folder yang sama menyimpan satu cadangan manual `cadangan.json` serta dua salinan otomatis `sebelum-pemulihan.json` dan `sebelum-penghapusan.json` setelah fitur tersebut digunakan. Versi pengembangan dan versi rilis dengan ID aplikasi yang sama memakai lokasi yang sama. Tes Rust memakai basis data sementara terpisah. Tutup Mas Rudex sebelum membuat salinan manual. Jangan masukkan berkas basis data atau informasi pribadi ke Git.
 
 ## Alur penyimpanan
 
@@ -176,4 +205,4 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 3. Rust memeriksa aturan di [academics.rs](src-tauri/src/academics.rs).
 4. [db.rs](src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
-Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.10](docs/uji-v010.md), [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.11](docs/uji-v011.md), [hasil uji v0.10](docs/uji-v010.md), [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
