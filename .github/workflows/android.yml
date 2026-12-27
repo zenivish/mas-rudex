@@ -1,0 +1,58 @@
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/android-*']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: 3
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Prepare NDK and Rust
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          rustup update stable --no-self-update
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          npm ci
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            src-tauri/target
+          key: android-v1-${{ hashFiles('src-tauri/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: android-v1-
+      - name: Generate Android project
+        run: |
+          npm run tauri -- android init --ci --skip-targets-install
+          npm run tauri -- icon src-tauri/icons/icon.png
+          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          cat src-tauri/gen/android/app/src/main/AndroidManifest.xml
+      - name: Build release
+        run: |
+          npm run tauri -- android build --apk --ci --target aarch64 --target armv7
+          mkdir unsigned
+          cp src-tauri/gen/android/app/build/outputs/apk/*/release/*unsigned.apk unsigned/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: unsigned/*.apk
+          if-no-files-found: error
+          retention-days: 3

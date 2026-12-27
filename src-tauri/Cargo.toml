@@ -1,6 +1,6 @@
 [package]
 name = "mas-rudex"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2021"
 publish = false
 
@@ -12,8 +12,11 @@ crate-type = ["lib", "cdylib", "staticlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+snow = "0.10"
+getrandom = "0.3"
+local-ip-address = "0.6"
 base64 = "0.22"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "native-tls", "json"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "json"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 rusqlite = { version = "0.37", features = ["bundled"] }
@@ -30,3 +33,6 @@ strip = true
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = ["UI_Notifications", "Data_Xml_Dom", "Security_Cryptography_DataProtection", "Storage_Streams"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-barcode-scanner = "2"
