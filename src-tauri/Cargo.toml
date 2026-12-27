@@ -3,6 +3,8 @@ name = "mas-rudex"
 version = "1.4.1"
 edition = "2021"
 publish = false
+license = "MIT"
+repository = "https://github.com/zenivish/mas-rudex"
 
 [lib]
 name = "mas_rudex_lib"

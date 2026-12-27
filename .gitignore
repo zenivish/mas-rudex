@@ -6,8 +6,19 @@
 /src-tauri/target/
 /src-tauri/gen/
 /src-tauri/.tauri/
-*.sqlite3*
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+keystore.properties
+key.properties
 *.log
 .env
 .env.*
@@ -16,6 +27,7 @@
 Mas-Rudex-*.json
 cadangan.json
 sebelum-pemulihan.json
+sebelum-penghapusan.json
 
 ai-profile.bin
 *.tmp
