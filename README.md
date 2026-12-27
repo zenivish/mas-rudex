@@ -1,10 +1,14 @@
 # Mas Rudex
 
-Mas Rudex v0.13.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v1.4.1 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh rilis v0.13.0 untuk Android atau Windows](https://github.com/zenivish/mas-rudex/releases/tag/v0.13.0) · [Hasil uji v0.13](docs/uji-v013.md) · [Belajar Rust lewat sinkronisasi](docs/belajar-rust-v012.md)
+[Unduh rilis v1.4.1 untuk Android atau Windows](https://github.com/zenivish/mas-rudex/releases/tag/v1.4.1) · [Hasil uji v1.4.1](docs/uji-v141.md) · [Belajar Rust lewat sinkronisasi](docs/belajar-rust-v012.md)
 
-**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.13 menambahkan tabel kegiatan kalender. Aplikasi bisa membuka cadangan lama. Gunakan v0.13 di kedua perangkat untuk memindahkan data kalender.
+**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.13 menambahkan tabel kegiatan kalender. Aplikasi bisa membuka cadangan lama. Gunakan versi yang sama di kedua perangkat saat memindahkan data kalender.
+
+## Atur dasbor dan ukuran teks
+
+Di **Hari ini**, tekan ikon pengaturan di samping judul. Pilih bagian yang ingin ditampilkan, atur urutannya, lalu tekan **Simpan**. Untuk mengubah ukuran teks, buka **Pengaturan → Tema** dan tekan **A−** atau **A+**. Ukuran berubah langsung dari 90% sampai 125% dan tersimpan di perangkat itu.
 
 ## Sinkronisasi lokal lewat Wi-Fi
 
@@ -159,7 +163,7 @@ Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rud
 
 ![Pratinjau pemulihan dengan data contoh](docs/pemulihan-v05.png)
 
-**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.13, termasuk lewat mode pengembangan. Aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
+**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v1.4.1, termasuk lewat mode pengembangan. Aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
 
 ## Agenda harian
 
