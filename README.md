@@ -2,7 +2,7 @@
 
 Mas Rudex v0.13.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh rilis v0.12.0 untuk Android atau Windows](https://github.com/zenivish/mas-rudex/releases/tag/v0.12.0) · [Hasil uji v0.13](docs/uji-v013.md) · [Belajar Rust lewat sinkronisasi](docs/belajar-rust-v012.md)
+[Unduh rilis v0.13.0 untuk Android atau Windows](https://github.com/zenivish/mas-rudex/releases/tag/v0.13.0) · [Hasil uji v0.13](docs/uji-v013.md) · [Belajar Rust lewat sinkronisasi](docs/belajar-rust-v012.md)
 
 **Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.13 menambahkan tabel kegiatan kalender. Aplikasi bisa membuka cadangan lama. Gunakan v0.13 di kedua perangkat untuk memindahkan data kalender.
 

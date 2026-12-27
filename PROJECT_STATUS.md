@@ -1,6 +1,6 @@
 # Serah terima Mas Rudex
 
-v0.13.0 dikembangkan di main. Repo privat zenivish/mas-rudex. [Rilis biner terakhir v0.12.0](https://github.com/zenivish/mas-rudex/releases/tag/v0.12.0). Belum ada installer atau APK v0.13.
+Rilis terbaru [v0.13.0](https://github.com/zenivish/mas-rudex/releases/tag/v0.13.0) di repo privat zenivish/mas-rudex, commit `6d27385`. Installer Windows x64 dan APK Android ARM sudah terbit.
 
 Aplikasi mahasiswa gratis, data lokal tanpa akun, Windows x64 dan Android ARM. Tampilan gelap minimalis, warna bisa diganti. AI opsional dengan penyedia pilihan pengguna.
 
@@ -13,7 +13,7 @@ Aplikasi mahasiswa gratis, data lokal tanpa akun, Windows x64 dan Android ARM. T
 
 ## Kandidat berikutnya
 
-1. Prioritaskan uji model AI sungguhan dan HP fisik dengan [daftar uji v0.13](docs/uji-v013.md) dan [uji Wi-Fi](docs/uji-v012.md). v0.13 lulus 38 tes Rust, 2 tes pembaca, build Windows debug dan simulasi Edge. Android, pemasangan dan kamera asli belum diuji di versi ini.
+1. Prioritaskan uji model AI sungguhan dan HP fisik dengan [daftar uji v0.13](docs/uji-v013.md) dan [uji Wi-Fi](docs/uji-v012.md). v0.13 lulus 38 tes Rust, 2 tes pembaca, simulasi Edge dan verifikasi kedua paket rilis. Pemasangan dan kamera asli belum diuji di versi ini.
 2. Pertimbangkan penyimpanan aman profil Android yang sekarang hanya ada di memori. Pengingat Android masih di dalam aplikasi.
 3. Rancang penanganan konflik dan pemulihan sebelum sinkronisasi otomatis. Jangan otomatis menimpa data kedua perangkat.
 
@@ -26,6 +26,6 @@ Aplikasi mahasiswa gratis, data lokal tanpa akun, Windows x64 dan Android ARM. T
 | Versi dan lingkup | Input baru | Cache | Output |
 | --- | ---: | ---: | ---: |
 | v0.12 Android, Wi-Fi, chat dan deteksi lokal, sebelum aturan hemat | 142.475 | 28.620.594 | 44.121 |
-| v0.13 rekomendasi, agen, jadwal, OCR, kalender dan uji lokal sampai sebelum push | 117.850 | 12.534.566 | 42.161 |
+| v0.13 rekomendasi, agen, jadwal, OCR, kalender dan uji lokal hingga publikasi GitHub Releases | 145.295 | 23.148.380 | 57.618 |
 
 Angka dasar berasal dari selisih penghitung sesi antara permintaan v0.12 dan permintaan audit. Tambahkan satu baris setelah setiap versi. Lingkup kedua versi berbeda sehingga belum cukup untuk menilai target penghematan.
