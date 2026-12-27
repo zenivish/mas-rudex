@@ -18,3 +18,4 @@ sebelum-pemulihan.json
 
 ai-profile.bin
 *.tmp
+/src-tauri/src/graphify-out/
