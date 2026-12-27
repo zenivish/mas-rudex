@@ -13,6 +13,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/005_study.sql"),
     include_str!("../migrations/006_reports.sql"),
     include_str!("../migrations/007_estimates.sql"),
+    include_str!("../migrations/008_calendar.sql"),
 ];
 
 pub(crate) fn db_error(err: rusqlite::Error) -> String {
@@ -110,6 +111,9 @@ pub(crate) fn write_semester(
                    WHEN 'Asia/Makassar' THEN '+8 hours' ELSE '+9 hours' END) NOT BETWEEN ?3 AND ?4))",
             params![key,data.time_zone,data.starts_on,data.ends_on], |row| row.get(0)
         ).map_err(db_error)?;
+        if tx.query_row("SELECT EXISTS(SELECT 1 FROM academic_events WHERE semester_id=?1 AND (starts_on<?2 OR ends_on>?3))",params![key,data.starts_on,data.ends_on],|r|r.get::<_,bool>(0)).map_err(db_error)? {
+            return Err("Rentang semester harus mencakup semua kegiatan kalender.".into());
+        }
         if locked {
             return Err("Pertahankan zona waktu dan pastikan rentang semester mencakup semua tanggal pertemuan, termasuk tanggal asal.".into());
         }
@@ -197,6 +201,7 @@ pub fn archive(db: &mut Connection, id: &str, expected: i64) -> Result<Vec<Semes
 
 #[derive(Serialize, Debug)]
 pub struct AcademicData {
+    events: Vec<Event>,
     pub lecturers: Vec<Lecturer>,
     pub rooms: Vec<Room>,
     pub courses: Vec<Course>,
@@ -213,6 +218,7 @@ pub enum Reply {
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum Change {
+    RemoveEvent { title: String, starts_on: String },
     Course { data: Course },
     Lecturer { data: Lecturer },
     Room { data: Room },
@@ -244,6 +250,46 @@ fn write(result: rusqlite::Result<usize>, constraint: &str) -> Result<(), String
         }
         Err(e) => Err(db_error(e)),
     }
+}
+
+#[derive(Deserialize, Serialize, Debug)]
+pub struct Event {
+    pub title: String,
+    pub starts_on: String,
+    pub ends_on: String,
+    #[serde(default)]
+    pub holiday: bool,
+}
+impl Event {
+    pub fn validate(&self, semester: &Semester) -> Result<(), String> {
+        let first = crate::academics::date(&self.starts_on)?;
+        let last = crate::academics::date(&self.ends_on)?;
+        if self.title.trim().is_empty()
+            || self.title.chars().count() > 120
+            || first > last
+            || self.starts_on < semester.starts_on
+            || self.ends_on > semester.ends_on
+        {
+            return Err(
+                "Periksa nama dan tanggal kegiatan. Pilih rentang di dalam semester.".into(),
+            );
+        }
+        Ok(())
+    }
+}
+pub fn events(db: &Connection, semester: &Semester) -> Result<Vec<Event>, String> {
+    let mut stmt=db.prepare("SELECT title,starts_on,ends_on,holiday FROM academic_events WHERE semester_id=?1 ORDER BY starts_on,title").map_err(db_error)?;
+    let rows = stmt
+        .query_map([&semester.id], |r| {
+            Ok(Event {
+                title: r.get(0)?,
+                starts_on: r.get(1)?,
+                ends_on: r.get(2)?,
+                holiday: r.get(3)?,
+            })
+        })
+        .map_err(db_error)?;
+    rows.collect::<Result<_, _>>().map_err(db_error)
 }
 
 fn academic_list(db: &Connection, semester: &Semester) -> Result<AcademicData, String> {
@@ -303,6 +349,7 @@ fn academic_list(db: &Connection, semester: &Semester) -> Result<AcademicData, S
         .collect::<Result<Vec<_>, _>>()
         .map_err(db_error)?;
     Ok(AcademicData {
+        events: events(db, semester)?,
         lecturers,
         rooms,
         courses,
@@ -377,6 +424,9 @@ pub fn academic_data(
         .ok_or("Semester aktif berubah. Buka ulang aplikasi.")?;
     if let Some(change) = change {
         match change {
+            Change::RemoveEvent { title, starts_on } => {
+                tx.execute("DELETE FROM academic_events WHERE semester_id=?1 AND title=?2 AND starts_on=?3",params![semester_id,title,starts_on]).map_err(db_error)?;
+            }
             Change::Course { data } => change_course(&tx, semester_id, data)?,
             Change::Lecturer { data } => {
                 let name = checked_name(&data.name)?;

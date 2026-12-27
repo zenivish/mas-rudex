@@ -1,16 +1,23 @@
 <script lang="ts">
   import {tick,onMount} from 'svelte';
   import {invoke} from '@tauri-apps/api/core';
-  import {ArrowUpRight, ArrowUp, SquarePen, SlidersHorizontal, MessageCircle} from '@lucide/svelte';
+  import {ArrowUpRight, ArrowUp, SquarePen, SlidersHorizontal, MessageCircle,Plus,Paperclip} from '@lucide/svelte';
   import {academicData, type AcademicData} from './lib/api/academics';
   import {duration, ranked, levels, states, type Board, type Proposal} from './lib/api/tasks';
   import {zones,type Semester} from './lib/api/semesters';
-  import type {Profile} from './lib/capture';
+  import type {Draft,Profile} from './lib/capture';
+  import {emptyDraft} from './lib/campus';
+  import {academicProposal,type Edit} from './lib/agent';
 
-  let {semester,setup,review,openTask,turns=$bindable()}:{
+  let {semester,setup,review,openTask,attach,turns=$bindable()}:{
+    attach:(seed?:Draft,file?:File,instruction?:string)=>void;
     turns:{question:string;answer:string}[];
     semester?:Semester;setup:()=>void;review:(p:Proposal)=>void;openTask:(id:string)=>void
   }=$props();
+  let picker:HTMLInputElement;
+  let attachment=$state<File>();
+  let edit=$state<Edit>();
+  let seed=$state<Draft>();
   let stream:HTMLDivElement;
   let input=$state<HTMLTextAreaElement>();
   let options=$state(false);
@@ -29,7 +36,7 @@
     catch{profile=null;error='Profil tidak tersedia. Buka pengaturan AI.'}
   }
   function reset(){
-    turns=[];question=error='';proposal=undefined;follow=options=false;
+    edit=seed=attachment=undefined;turns=[];question=error='';proposal=undefined;follow=options=false;
     input?.focus();
   }
   let board=$state.raw<Board>();
@@ -56,7 +63,10 @@
   const presets=['Besok ada apa saja?', 'Tugas mana yang harus kukerjakan dulu?', 'Susun rencana belajar 7 hari ke depan.'];
   let week=$derived(data?.meetings.filter(m=>!m.cancelled && m.day>=local(now).slice(0,10) && m.day<local(now+7*86400000).slice(0,10))??[]);
   let context=$derived.by(()=>{
-    if(!board || !semester)return '';
+    if(!board || !semester)return 'Belum ada semester. Hari ini '+new Intl.DateTimeFormat('sv-SE').format(new Date());
+    const q=question.toLowerCase();
+    const onlyTasks=/tugas|deadline|tenggat/.test(q)&&!/jadwal|kelas|kuliah|ruang|dosen|belajar/.test(q);
+    const onlyClasses=/jadwal|kelas|ruang|dosen|mata kuliah|libur|kalender/.test(q)&&!/tugas|deadline|tenggat|belajar/.test(q);
     const names=new Map(data?.lecturers.map(l=>[l.id,l.name]));
     const rooms=new Map(data?.rooms.map(r=>[r.id,[r.name,r.building].filter(Boolean).join(', ')]));
     const ids=new Map(courses.map(([id],i)=>[id,i+1]));
@@ -67,17 +77,25 @@
       const lecturers=includeNames?data?.courses.find(c=>c.id===id)?.lecturer_ids.map(l=>names.get(l)).join(', '):'';
       lines.push([ids.get(id),name,lecturers].filter(Boolean).join(' · '));
     }
-    if(includeClasses){
-      lines.push('Jadwal 7 hari termasuk hari ini');
-      for(const m of week)lines.push([m.day,m.start+'–'+m.end,'matkul '+ids.get(m.course_id),m.kind,rooms.get(m.room_id??'')].filter(Boolean).join(' · '));
+    if(includeNames&&/dosen|pengampu/.test(q))lines.push('Daftar dosen',...names.values());
+    if(includeClasses&&!onlyTasks){
+      const matches=courses.filter(([,name])=>q.includes(name.toLowerCase())).map(([id])=>id);
+      const requested=matches.length?data?.meetings.filter(m=>matches.includes(m.course_id)&&!m.cancelled):undefined;
+      const upcoming=week.concat((data?.meetings??[]).filter(m=>!m.cancelled&&m.day>=local(now+7*86400000).slice(0,10)&&m.day<local(now+14*86400000).slice(0,10)));
+      const selected=requested??(/minggu depan/.test(q)?upcoming:/besok/.test(q)?week.filter(m=>m.day===local(now+86400000).slice(0,10)):week);
+      lines.push(requested?'Jadwal mata kuliah yang disebut':selected===week?'Jadwal 7 hari termasuk hari ini':selected===upcoming?'Jadwal 14 hari termasuk hari ini':'Jadwal besok');
+      for(const m of selected)lines.push([m.day,m.start+'–'+m.end,'matkul '+ids.get(m.course_id),m.kind,rooms.get(m.room_id??'')].filter(Boolean).join(' · '));
+      for(const e of data?.events??[]){
+        if(/kalender|libur|ujian|uts|uas/.test(q)||(e.starts_on<=local(now+7*86400000).slice(0,10)&&e.ends_on>=local(now).slice(0,10)))lines.push(e.title+' '+e.starts_on+' – '+e.ends_on);
+      }
     }
-    if(includeTasks){
+    if(includeTasks&&!onlyClasses){
       lines.push('Tugas aktif berurutan dari prioritas pertama');
       tasks.forEach((t,i)=>lines.push([i+1,t.title,'matkul '+ids.get(t.course_id??''),states[t.status],levels[t.priority],
         when(t.due_at),t.done+'/'+t.steps+' langkah',t.remaining_minutes===null?'estimasi kosong':'sisa '+t.remaining_minutes+' menit'].join(' · ')));
     }
     const last=turns[turns.length-1];
-    if(last && follow)lines.push('Tanya jawab sebelumnya',last.question,last.answer.slice(0,1500));
+    if(last?.question && follow)lines.push('Tanya jawab sebelumnya',last.question,last.answer.slice(0,1500));
     return lines.join('\n');
   });
 
@@ -88,7 +106,7 @@
     includeTasks=includeClasses=true;
     includeNames=false;
     now=Date.now();
-    if(!semester)return;
+    if(!semester){await refreshProfile();void scroll();return}
     busy='Membaca agenda…';
     try{
       board=await invoke<Board>('task_data',{semesterId:semester.id,change:null});
@@ -120,7 +138,13 @@
     throw invalid;
   }
   async function ask(){
-    if(!question.trim()||!profile||busy)return;
+    if(busy)return;
+    if(attachment){
+      attach(undefined,attachment,question.trim());attachment=undefined;question='';return;
+    }
+    if(!question.trim()||!profile)return;
+    now=Date.now();
+    edit=seed=undefined;
     if(context.length>14000){options=true;return}
     const text=question.trim();
     const payload=context;
@@ -132,9 +156,29 @@
       if(typeof parsed?.answer!=='string'||!parsed.answer.trim())throw 'Jawaban kosong. Coba tanyakan lagi.';
       if(!mounted)return;
       turns=[...turns.slice(-39),{question:text,answer:parsed.answer}];
-      if(parsed.proposal)proposal=preview(parsed.proposal);
+      if(parsed.proposal){
+        const p=parsed.proposal;
+        if(['deadline','create'].includes(p.kind))proposal=preview(p);
+        else{
+          const next=academicProposal(p,data,courses,includeNames,includeClasses);
+          if('change' in next)edit=next;
+          else seed=next;
+        }
+      }
     }catch(e){question=text;error=typeof e==='string'?e:'Format jawaban tidak dikenali. Coba lagi dengan model chat yang mendukung JSON.'}
     finally{busy=pending='';void scroll()}
+  }
+  async function applyEdit(){
+    if(!edit||!semester||busy)return;
+    busy='Menyimpan…';error='';
+    try{
+      const result=await academicData(semester.id,edit.change);
+      if('conflicts' in result)throw 'Periksa jadwal yang bentrok.';
+      edit=undefined;
+      await open();
+      turns=[...turns.slice(-39),{question:'Terapkan perubahan',answer:'Perubahan tersimpan.'}];
+    }catch(e){error=typeof e==='string'?e:'Perubahan belum tersimpan.'}
+    finally{busy='';void scroll()}
   }
   let pending=$state('');
 </script>
@@ -147,19 +191,20 @@
   </div>
   <div class="stream" bind:this={stream}>
     <div class="thread">
-      {#if !semester}
-        <h2>Aktifkan semester dulu</h2><p>Pilih semester di menu Semester untuk membuka agenda di sini.</p>
-      {:else if board && !turns.length && !pending}
+      {#if !turns.length && !pending}
         <div class="welcome">
           <MessageCircle size={32} strokeWidth={1.5}/>
           <h2>Apa yang mau kita bahas?</h2>
+          <button class="flat suggestion" onclick={()=>picker.click()}><Paperclip size={17}/>Impor jadwal atau kalender<ArrowUpRight size={17}/></button>
+          {#if !semester}
+            <button class="flat suggestion" onclick={()=>attach(emptyDraft('Semester baru'))}>Buat semester<ArrowUpRight size={17}/></button>
+          {/if}
           {#if profile}
-            {#each presets as preset}
+            {#each semester?presets:['Bantu aku menyiapkan semester baru'] as preset}
               <button class="flat suggestion" onclick={()=>{question=preset;input?.focus()}}>{preset}<ArrowUpRight size={17}/></button>
             {/each}
           {:else if !busy}
-            <p>Pilih model lokal atau cloud untuk mulai mengobrol. Prioritas tugas tetap tersedia tanpa AI.</p>
-            <button onclick={setup}>Atur AI</button>
+            <p>Jadwal yang dikenali bisa diimpor langsung. Untuk mengobrol, pilih model di Atur AI.</p>
           {/if}
         </div>
         {#if tasks.length}
@@ -172,13 +217,23 @@
         {/if}
       {/if}
       {#each turns as turn}
-        <p class="bubble">{turn.question}</p>
+        {#if turn.question}<p class="bubble">{turn.question}</p>{/if}
         <div class="author"><MessageCircle size={17}/>Mas Rudex</div>
         <p class="reply">{turn.answer}</p>
       {/each}
       {#if pending}<p class="bubble">{pending}</p>{/if}
       {#if busy}<p role="status">{busy}</p>{/if}
       {#if error}<p role="alert" class="error">{error}</p>{/if}
+      {#if edit||seed}
+        <div class="proposal">
+          <strong>{edit?.summary??'Periksa data kuliah'}</strong>
+          <div class="actions">
+            <button class="quiet" disabled={!!busy} onclick={()=>edit=seed=undefined}>Abaikan</button>
+            {#if edit}<button disabled={!!busy} onclick={applyEdit}>Terapkan perubahan</button>
+            {:else}<button onclick={()=>{attach(seed);seed=undefined}}>Periksa isian</button>{/if}
+          </div>
+        </div>
+      {/if}
       {#if proposal}
         <div class="proposal">
           <strong>{proposal.id?'Usulan perubahan tenggat':'Usulan tugas baru'} · {proposal.title}</strong>
@@ -191,36 +246,41 @@
           </div>
         </div>
       {/if}
-      {#if !busy && !profile && turns.length}<button onclick={setup}>Atur AI</button>{/if}
+
     </div>
   </div>
-  {#if profile && board}
+  <input hidden type="file" bind:this={picker} accept=".pdf,.txt,.csv,.tsv,.png,.jpg,.jpeg,.webp" onchange={e=>{attachment=e.currentTarget.files?.[0];e.currentTarget.value='';input?.focus()}}/>
     <form onsubmit={e=>{e.preventDefault();void ask()}}>
-      {#if options}
+      {#if attachment}
+        <div class="file"><span>{attachment.name} · Dibaca di perangkat</span><button type="button" class="quiet" onclick={()=>attachment=undefined}>Lepas</button></div>
+      {/if}
+      {#if options&&profile}
         <div class="options">
-          <p>Waktu kampus, tanggal semester dan nama mata kuliah selalu disertakan.</p>
-          <label><input type="checkbox" bind:checked={includeTasks}/>Tugas aktif ({tasks.length})</label>
-          <label><input type="checkbox" bind:checked={includeClasses}/>Jadwal dan ruang 7 hari ({week.length})</label>
+          <p>Periksa konteks yang akan dikirim bersama pertanyaanmu.</p>
+          <label><input type="checkbox" bind:checked={includeTasks}/>Tugas aktif bila relevan</label>
+          <label><input type="checkbox" bind:checked={includeClasses}/>Jadwal, ruang dan kalender terkait</label>
           <label><input type="checkbox" bind:checked={includeNames}/>Nama dosen</label>
-          {#if turns.length}<label><input type="checkbox" bind:checked={follow}/>Tanya jawab terakhir</label>{/if}
+          {#if turns[turns.length-1]?.question}<label><input type="checkbox" bind:checked={follow}/>Tanya jawab terakhir</label>{/if}
           <pre>{context}</pre>
           <p>{profile.port?'Server lokal dapat meneruskan pesan ke cloud.':'Biaya cloud bisa berlaku.'}</p>
         </div>
       {/if}
       {#if context.length>14000}<p>Kurangi pilihan di Data yang dikirim.</p>{/if}
       <div class="composer">
-        <textarea bind:this={input} placeholder="Tanya Mas Rudex…" aria-label="Pertanyaan atau perintah" rows="2" maxlength="1000" bind:value={question} disabled={!!busy}
+        <textarea bind:this={input} placeholder={attachment?"Kelas atau catatan tambahan…":profile?"Tanya Mas Rudex…":"Lampirkan file atau atur AI…"} aria-label="Pertanyaan atau perintah" rows="2" maxlength="1000" bind:value={question} disabled={!!busy}
           onkeydown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer: coarse)').matches){e.preventDefault();void ask()}}}></textarea>
         <div class="tools">
-          <button type="button" class="flat" aria-expanded={options} disabled={!!busy} onclick={()=>options=!options}><SlidersHorizontal size={17}/>Data yang dikirim</button>
-          <button aria-label="Kirim ke agen" disabled={!!busy||!question.trim()||context.length>14000}><ArrowUp size={22}/></button>
+          <button type="button" class="flat" disabled={!!busy} onclick={()=>picker.click()} aria-label="Lampirkan file"><Plus size={20}/></button>
+          {#if profile}<button type="button" class="flat" aria-expanded={options} disabled={!!busy} onclick={()=>options=!options}><SlidersHorizontal size={17}/>Data yang dikirim</button>{:else}<button type="button" class="flat" onclick={setup}>Atur AI</button>{/if}
+          <button aria-label="Kirim ke agen" disabled={!!busy||(!attachment&&(!profile||!question.trim()||context.length>14000))}><ArrowUp size={22}/></button>
         </div>
       </div>
-      <small>{profile.provider} · {profile.model} · {follow && turns.length?'Tanya jawab terakhir disertakan':'Hanya pesan ini dan data pilihanmu'}</small>
+      {#if profile}<small>{profile.provider} · {profile.model} · {follow && turns[turns.length-1]?.question?'Tanya jawab terakhir disertakan':'Hanya pesan ini dan data pilihanmu'}</small>{:else}<small>Lampirkan jadwal atau kalender untuk mulai tanpa AI.</small>{/if}
     </form>
-  {/if}
 </section>
 <style>
+  .file {display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .tools button {min-width:44px;min-height:44px;justify-content:center}
   .chat {height:calc(100dvh - 74px);display:flex;flex-direction:column;overflow-wrap:anywhere}
   .flat,.toolbar,.tools,.author {display:flex;align-items:center;gap:9px}
   .toolbar {padding:12px 0;border-bottom:1px solid var(--line)}

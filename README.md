@@ -1,10 +1,10 @@
 # Mas Rudex
 
-Mas Rudex v0.12.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v0.13.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh APK atau aplikasi Windows](https://github.com/zenivish/mas-rudex/releases/tag/v0.12.0) · [Hasil uji](docs/uji-v012.md) · [Belajar Rust lewat sinkronisasi](docs/belajar-rust-v012.md)
+[Unduh rilis v0.12.0 untuk Android atau Windows](https://github.com/zenivish/mas-rudex/releases/tag/v0.12.0) · [Hasil uji v0.13](docs/uji-v013.md) · [Belajar Rust lewat sinkronisasi](docs/belajar-rust-v012.md)
 
-**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.12 memakai skema yang sama dengan v0.11. Jika kamu masih memakai v0.10 atau lebih lama, ekspor data sebelum membuka v0.12.
+**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.13 menambahkan tabel kegiatan kalender. Aplikasi bisa membuka cadangan lama. Gunakan v0.13 di kedua perangkat untuk memindahkan data kalender.
 
 ## Sinkronisasi lokal lewat Wi-Fi
 
@@ -27,9 +27,9 @@ Salinan maksimal 32 MiB dan mencakup seluruh semester, kontak dosen, kelas, tuga
 Pilih **Agen AI** di navigasi samping atau bawah. Percakapan memakai satu halaman penuh. Tekan Enter untuk mengirim dan Shift + Enter untuk baris baru di laptop. Tiga saran tugas teratas dihitung di perangkat. Untuk bertanya tentang jadwal, meminta rencana belajar atau mengusulkan perubahan, hubungkan penyedia AI pilihanmu.
 
 1. Tulis pertanyaan, misalnya “Besok aku kuliah di mana?” atau “Jadwalkan ulang tenggat laporan linked list ke Jumat pukul 18.00”.
-2. Buka **Data yang dikirim**. Nama mata kuliah, rentang semester dan waktu kampus selalu disertakan. Tugas aktif dan jadwal tujuh hari bisa dimatikan. Untuk mencari tugas berdasarkan pengajar, centang **Nama dosen**. Agen tidak menyertakan kontak, isi laporan atau riwayat asisten dalam ringkasan.
+2. Buka **Data yang dikirim**. Agen memilih konteks sesuai pertanyaan. Periksa pratinjau, lalu matikan tugas atau jadwal bila perlu. Untuk mencari tugas berdasarkan pengajar, centang **Nama dosen**. Agen tidak menyertakan kontak, isi laporan atau riwayat asisten dalam ringkasan.
 3. Periksa tujuan, lalu klik **Kirim ke agen**. Secara bawaan, setiap pertanyaan berdiri sendiri. Aktifkan **Tanya jawab terakhir** untuk menyertakan pertanyaan sebelumnya dan maksimal 1.500 karakter jawabannya. Halaman menampilkan hingga 40 giliran percakapan selama sesi. **Percakapan baru** mengosongkannya. Periksa kembali jawaban AI, terutama tanggal dan jam.
-4. Agen dapat mengusulkan satu tugas baru atau perubahan satu tenggat. Pilih **Abaikan** atau **Periksa isian**. Perubahan berlaku setelah kamu menyimpan formulir tugas.
+4. Agen bisa mengusulkan tugas, tenggat, semester, mata kuliah, dosen, ruang, pertemuan atau kegiatan kalender. Untuk memindahkan kelas, sebutkan tanggal asal dan apakah perubahan berlaku sekali atau untuk seluruh seri. Periksa cakupan sebelum menyetujui. Mengganti nama ruang atau dosen memengaruhi semua semester yang memakainya.
 
 ![Percakapan di laptop dengan penyedia simulasi](docs/chat-v012.png)
 
@@ -90,18 +90,24 @@ Buka **Tugas**, pilih tugas atau draf yang sudah disimpan, lalu klik **Asisten b
 
 Riwayat tersimpan per tugas di SQLite dan ikut dalam cadangan. **Hapus riwayat** hanya menghapus percakapan tugas tersebut dari database aktif. Menghapus tugas juga menghapus riwayatnya. Salinan terdahulu dan data yang telah diterima penyedia tetap terpisah.
 
-## Catat satu semester dari satu file
+## Impor jadwal dan kalender
 
-Di **Hari ini**, **Kalender**, atau **Tugas**, pilih **Dibantu AI**. Coba jadwal contoh dalam bentuk [PDF](docs/contoh-v07.pdf) atau [teks](docs/contoh-v07.txt) atau tempel pesan dosen. Gunakan **Catat tugas** untuk tetap mengetik manual.
+Buka **Agen AI → Impor jadwal atau kalender**. Pintasan **Dibantu AI** dan **Impor kalender** membuka pemeriksaan yang sama. Kamu bisa memulainya sebelum punya semester atau profil AI.
+
+Pilih PDF jadwal. Untuk tabel aSc yang dikenali, Mas Rudex mencocokkan jam, ruang dan nama dosen di perangkat. Kalau ada banyak kelas, cari kelasmu. Di pratinjau, klik **Tambahkan PDF jadwal atau kalender**, pilih kalender dan semester, lalu cek tanggal kuliah, UTS, UAS dan libur. Windows bisa membaca hasil pindai dengan OCR bawaan. Jika format belum terbaca, isi tanggal dan kegiatan sendiri atau gunakan model yang mendukung gambar. Periksa ulang hasil OCR, terutama tanggal yang dihitung dari jumlah minggu.
+
+Saat mengimpor revisi, cocokkan semester, nama mata kuliah dan kelas. Bandingkan jadwal lama lalu pilih pertemuan yang ingin direvisi. Kamu juga bisa memakai **Koreksi lewat chat** untuk meminta perubahan pada satu baris draf. Tombol ini mengirim pesan, semester, nama mata kuliah, hari, jam dan ruang draf ke model pilihanmu.
+
+Untuk file lain, ikuti langkah berikut. Coba jadwal contoh dalam bentuk [PDF](docs/contoh-v07.pdf) atau [teks](docs/contoh-v07.txt) atau tempel pesan dosen. Gunakan **Catat tugas** untuk tetap mengetik manual.
 
 ![Contoh PDF jadwal sebelum dianalisis](docs/sumber-v07.png)
 
 1. Pilih satu PDF, PNG, JPG, WebP, TXT, CSV atau TSV. Jika kolom tabel PDF bercampur, gunakan **Baca sebagai gambar** dengan model yang mendukung gambar. Sesuaikan tanggal acuan dengan tanggal pesan dosen untuk kata seperti “besok”.
 2. Periksa tujuan pengiriman dan sumber, lalu klik **Analisis dengan AI**. Bandingkan hasilnya dengan **Lihat sumber**. Periksa nama mata kuliah, kelas, dosen, ruangan, waktu kuliah, pengulangan, tugas, ketentuan dan tenggat. AI bisa melewatkan baris atau menggabungkan dua kelas. Tambahkan atau hapus bagian sesuai kebutuhan.
-3. Pilih semester aktif, perbarui tanggalnya secara eksplisit, atau buat semester baru. Jika hanya tahu durasinya, isi tanggal mulai dan gunakan tombol hitung akhir. Untuk semester 16 minggu mulai 1 Maret 2027, tanggal akhirnya 20 Juni. Pengulangan mingguan mencakup hari libur. Batalkan pertemuan libur secara manual.
+3. Pilih semester aktif, perbarui tanggalnya secara eksplisit, atau buat semester baru. Jika hanya tahu durasinya, isi tanggal mulai dan gunakan tombol hitung akhir. Untuk semester 16 minggu mulai 1 Maret 2027, tanggal akhirnya 20 Juni. Jadwal mingguan baru melewati tanggal bertanda libur. UTS dan UAS tetap menampilkan jadwal reguler. Menambahkan atau menghapus kegiatan tidak mengubah pertemuan yang sudah tersimpan.
 4. Klik **Simpan catatan**. Mas Rudex memeriksa bentrok dan melewati tugas atau jadwal yang sama. Jika ada kesalahan, perbaiki di pratinjau. Semester baru menjadi rencana jika sudah ada semester aktif. Untuk tugas tanpa mata kuliah, kosongkan tenggat agar bisa disimpan sebagai draf.
 
-**Batas satu analisis** mencakup satu semester, satu file hingga 12 MiB, maksimal 30 halaman PDF, empat gambar dan 16.000 karakter teks. Kemampuan tiap model berbeda. Untuk dokumen panjang, bagi sumber menjadi beberapa bagian lalu gunakan semester yang sama.
+Ukuran maksimal setiap file 12 MiB. Pencarian lokal memeriksa hingga 200 halaman PDF. Untuk PDF lebih dari 30 halaman, pilih satu halaman sebelum analisis. Satu permintaan ekstraksi ke AI memuat maksimal empat gambar dan 16.000 karakter teks.
 
 ## Menghubungkan AI
 
@@ -143,7 +149,7 @@ Pintasan berlaku di jendela Mas Rudex. Tutup dialog yang terbuka sebelum memakai
 
 ## Cadangan dan pindah laptop
 
-Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rudex menyalin semua semester, termasuk arsip, mata kuliah, dosen, ruangan, jadwal, tugas beserta checklist, pengingat, riwayat asisten, serta laporan dan template DOCX yang disimpan. Tema tersimpan di perangkat masing-masing.
+Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rudex menyalin semua semester, termasuk arsip, mata kuliah, dosen, ruangan, jadwal, kegiatan kalender, tugas beserta checklist, pengingat, riwayat asisten, serta laporan dan template DOCX yang disimpan. Tema tersimpan di perangkat masing-masing.
 
 - **Cadangkan** menyimpan satu salinan manual di perangkat ini. **Perbarui** mengganti salinan manual setelah konfirmasi. Untuk memakainya, pilih **Pulihkan**.
 - **Ekspor JSON** menghasilkan file baru di folder Unduhan. Simpan salinan di tempat pribadi di luar laptop. File berisi teks tanpa enkripsi, termasuk kontak dosen, isi catatan, pertanyaan dan jawaban asisten.
@@ -153,7 +159,7 @@ Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rud
 
 ![Pratinjau pemulihan dengan data contoh](docs/pemulihan-v05.png)
 
-**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.12, termasuk lewat mode pengembangan. Jika kamu memakai versi sebelum v0.11, aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
+**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.13, termasuk lewat mode pengembangan. Aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
 
 ## Agenda harian
 
@@ -223,4 +229,4 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 3. Rust memeriksa aturan di [academics.rs](src-tauri/src/academics.rs).
 4. [db.rs](src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
-Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Gunakan Wi-Fi atau file JSON untuk memindahkan data. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.12](docs/uji-v012.md), [hasil uji v0.11](docs/uji-v011.md), [hasil uji v0.10](docs/uji-v010.md), [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Gunakan Wi-Fi atau file JSON untuk memindahkan data. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.13](docs/uji-v013.md), [hasil uji v0.12](docs/uji-v012.md), [hasil uji v0.11](docs/uji-v011.md), [hasil uji v0.10](docs/uji-v010.md), [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).

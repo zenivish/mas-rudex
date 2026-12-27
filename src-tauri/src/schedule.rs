@@ -7,7 +7,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Plan {
     pub id: Option<String>,
     pub course_id: String,
@@ -25,6 +25,7 @@ pub struct Meeting {
     pub plan: Plan,
     pub slot_date: String,
     pub cancelled: bool,
+    pub series: Option<String>,
     pub weekly: bool,
 }
 
@@ -46,7 +47,7 @@ pub fn list(db: &Connection, semester: &Semester) -> Result<Vec<Meeting>, String
     let mut stmt = db
         .prepare(
             "SELECT m.id,course_id,room_id,kind,starts_at,ends_at,slot_date,
-          m.state='cancelled',series_id IS NOT NULL
+          m.state='cancelled',series_id IS NOT NULL,series_id
          FROM meetings m JOIN courses c ON c.id=m.course_id
          WHERE c.semester_id=?1 ORDER BY starts_at,ends_at",
         )
@@ -69,6 +70,7 @@ pub fn list(db: &Connection, semester: &Semester) -> Result<Vec<Meeting>, String
                 slot_date: row.get(6)?,
                 cancelled: row.get(7)?,
                 weekly: row.get(8)?,
+                series: row.get(9)?,
             })
         })
         .map_err(db_error)?;
@@ -130,6 +132,9 @@ pub fn save(
     let mut dates = Vec::new();
     for week in 0..=weeks {
         let day = first + Days::new(week as u64 * 7);
+        if plan.repeat_until.is_some() && db.query_row("SELECT EXISTS(SELECT 1 FROM academic_events WHERE semester_id=?1 AND holiday=1 AND ?2 BETWEEN starts_on AND ends_on)",params![semester.id,day.to_string()],|r|r.get::<_,bool>(0)).map_err(db_error)?{
+            continue;
+        }
         let utc = |t| day.and_time(t).and_utc().timestamp() - offset(semester);
         if skip_existing && db.query_row(
             "SELECT EXISTS(SELECT 1 FROM meetings WHERE course_id=?1 AND starts_at=?2 AND ends_at=?3 AND room_id IS ?4 AND kind=?5)",

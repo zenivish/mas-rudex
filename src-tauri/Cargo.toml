@@ -1,6 +1,6 @@
 [package]
 name = "mas-rudex"
-version = "0.12.0"
+version = "0.13.0"
 edition = "2021"
 publish = false
 
@@ -32,7 +32,7 @@ incremental = false
 strip = true
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = ["UI_Notifications", "Data_Xml_Dom", "Security_Cryptography_DataProtection", "Storage_Streams"] }
+windows = { version = "0.62.2", features = ["UI_Notifications", "Data_Xml_Dom", "Security_Cryptography_DataProtection", "Storage_Streams", "Media_Ocr", "Graphics_Imaging", "Foundation_Collections", "Globalization"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-barcode-scanner = "2"

@@ -1,13 +1,15 @@
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { Input } from './api/semesters';
-import type { Meeting } from './api/academics';
+import {invoke} from '@tauri-apps/api/core';
+import {calendar,timetable} from './campus';
+import type { Meeting,AcademicEvent } from './api/academics';
 
 export type Profile={provider:string;model:string;port:number|null};
-export type Slot={day:string;start:string;end:string;room:string;building:string;weekly:boolean;kind:Meeting['kind']};
+export type Slot={replaces?:Meeting[];day:string;start:string;end:string;room:string;building:string;weekly:boolean;kind:Meeting['kind']};
 export type Work={title:string;due:string;requirements:string;checklist:string[]};
 export type Class={name:string;section:string;lecturers:string[];meetings:Slot[];tasks:Work[]};
-export type Draft=Omit<Input,'time_zone'> & {weeks:number;zone:string;notes:string[];courses:Class[]};
-export type Report={semester:boolean;planned:boolean;courses:number;lecturers:number;rooms:number;meetings:number;tasks:number;skipped:number;conflicts:string[]};
+export type Draft=Omit<Input,'time_zone'> & {events?:AcademicEvent[];weeks:number;zone:string;notes:string[];courses:Class[]};
+export type Report={events:number;semester:boolean;planned:boolean;courses:number;lecturers:number;rooms:number;meetings:number;tasks:number;skipped:number;conflicts:string[]};
 
 export const weekdays=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const dayMs=86400000;
@@ -62,7 +64,8 @@ function encode(el:HTMLCanvasElement){
   if(!jpeg || jpeg.length>4000000)throw 'Gambar terlalu besar. Potong bagian yang diperlukan.';
   return jpeg;
 }
-export async function readSource(file:File,asImage=false){
+type Source={text:string;images:string[];pages?:string[];drafts?:Draft[]};
+export async function readSource(file:File,asImage=false,local=false,selected=0):Promise<Source>{
   if(file.size>12*1024*1024)throw 'Ukuran file maksimal 12 MiB.';
   const images:string[]=[];
   let text='';
@@ -82,13 +85,30 @@ export async function readSource(file:File,asImage=false){
     const job=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),useWasm:false,useWorkerFetch:false,isOffscreenCanvasSupported:false});
     try{
       const doc=await job.promise;
-      if(doc.numPages>30)throw 'Pilih PDF maksimal 30 halaman.';
-      for(let n=1;n<=doc.numPages;n++){
+      if(local&&!selected&&doc.numPages>1){
+        if(doc.numPages>200)throw 'Pisahkan PDF menjadi maksimal 200 halaman.';
+        const pages=[];
+        for(let n=1;n<=doc.numPages;n++){
+          const page=await doc.getPage(n);
+          const title=(await page.getTextContent()).items.find(i=>'str' in i&&/^kelas\s*:/i.test(i.str));
+          pages.push(title&&'str' in title?title.str:'');
+          page.cleanup();
+        }
+        if(doc.numPages>30||pages.some(Boolean))return {text:'',images:[],pages};
+      }
+      if(!selected&&doc.numPages>30)throw 'Pilih PDF maksimal 30 halaman.';
+      for(let n=selected||1;n<=(selected||doc.numPages);n++){
         const page=await doc.getPage(n);
         let content='';
         if(!asImage){
           const rows=new Map<number,{x:number;value:string}[]>();
-          for(const item of (await page.getTextContent()).items){
+          const cells=(await page.getTextContent()).items.filter(i=>'str' in i);
+          const section=cells.find(i=>/^kelas\s*:/i.test(i.str))?.str.split(':')[1]?.trim();
+          if(local&&section&&(selected||doc.numPages===1)){
+            const draft=timetable(cells,section);
+            if(draft)return {text:'Halaman '+n+' · '+section,images:[],drafts:[draft]};
+          }
+          for(const item of cells){
             if(!('str' in item)||!item.str.trim())continue;
             const y=Math.round(item.transform[5]/3);
             if(!rows.has(y))rows.set(y,[]);
@@ -100,10 +120,17 @@ export async function readSource(file:File,asImage=false){
         else{
           if(images.length>=4)throw 'Maksimal 4 halaman bergambar per analisis. Pilih halaman yang diperlukan.';
           const base=page.getViewport({scale:1});
-          const viewport=page.getViewport({scale:Math.min(3,1800/Math.max(base.width,base.height))});
+          const scan=local&&!asImage&&(selected||doc.numPages===1)&&!/Android/i.test(navigator.userAgent);
+          const viewport=page.getViewport({scale:(scan?3200:1800)/Math.max(base.width,base.height)});
           const {el}=canvas(viewport.width,viewport.height);
           await page.render({canvas:el,viewport}).promise;
-          images.push(encode(el));
+          const image=encode(el);
+          if(scan){
+            const words=await invoke<[number,number,string][]>('read_scan',{image}).catch(()=>[]);
+            const drafts=calendar(words);
+            if(drafts.length)return {text:'Kalender · halaman '+n,images:[image],drafts};
+          }
+          images.push(image);
         }
         page.cleanup();
       }

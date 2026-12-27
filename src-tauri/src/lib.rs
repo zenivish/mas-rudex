@@ -4,6 +4,7 @@ mod capture;
 mod db;
 mod lan;
 mod notifications;
+mod ocr;
 mod reminders;
 mod report;
 mod schedule;
@@ -200,6 +201,13 @@ async fn ai_setup(app: AppHandle, request: ai::Action) -> Result<serde_json::Val
 }
 
 #[tauri::command]
+async fn read_scan(image: String) -> Result<Vec<(i32, i32, String)>, String> {
+    tauri::async_runtime::spawn_blocking(move || ocr::read(&image))
+        .await
+        .map_err(|_| "OCR gagal berjalan.")?
+}
+
+#[tauri::command]
 async fn save_capture(
     app: AppHandle,
     draft: capture::Draft,
@@ -269,6 +277,7 @@ pub fn run() {
             ai_setup,
             study_task,
             report_task,
+            read_scan,
             save_capture,
             transfer_data,
             local_sync,

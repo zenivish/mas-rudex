@@ -1,6 +1,7 @@
 /node_modules/
 /dist/
 /work/
+/contoh input/
 /outputs/
 /src-tauri/target/
 /src-tauri/gen/

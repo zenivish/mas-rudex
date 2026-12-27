@@ -69,6 +69,9 @@
     const map=new Map<string,number>();
     const add=(key:string)=>map.set(key,(map.get(key)||0)+1);
     for (const m of meetings) add(m.day);
+    for (const d of new Set([...dates,...week]))for(const event of data?.events??[]){
+      if(d>=event.starts_on&&d<=event.ends_on)add(d);
+    }
     for (const t of timed) add(iso(due(t)));
     return map;
   });
@@ -77,6 +80,15 @@
   let week=$derived(weekdays.map((_,i)=>iso(monday+i*dayMs)));
   let pending=$state(false);
   let message=$state('');
+  async function removeEvent(title:string,starts_on:string){
+    if(!semester||pending||!window.confirm('Hapus '+title+' dari kalender? Jadwal kuliah tidak berubah.'))return;
+    pending=true;
+    try{
+      const result=await academicData(semester.id,{action:'remove_event',title,starts_on});
+      if('courses' in result)data=result;
+    }catch(e){error=typeof e==='string'?e:'Kegiatan belum bisa dihapus.'}
+    finally{pending=false}
+  }
   async function complete(id:string,submitted:boolean){
     if(pending)return;
     pending=true;
@@ -125,7 +137,7 @@
   <p role="status">Membuka agenda…</p>
 {:else}
   {#if calendar}
-    <h1>Kalender</h1>
+    <div class="heading"><h1>Kalender</h1><button class="quiet" onclick={capture}>Impor kalender</button></div>
   {:else}
     <div class="mast">
       <img src={campus} alt=""/>
@@ -204,7 +216,7 @@
           <input type="date" aria-label="Pilih tanggal agenda" min="0001-01-01" max="9999-12-31" value={day}
             onchange={e=>{if(e.currentTarget.validity.valid)selected=e.currentTarget.value}}/>
         </div>
-        <p class="hint">Titik menandai hari dengan kelas atau tenggat.</p>
+        <p class="hint">Titik menandai kelas, kegiatan atau tenggat.</p>
       </section>
     {/if}
     <div class="agenda">
@@ -214,6 +226,14 @@
             <h2 aria-live="polite">{calendar?heading.format(stamp(day)):'Jadwal kuliah'}</h2>
             {#if zone}<span>{zone}</span>{/if}
           </div>
+          {#each data?.events??[] as event}
+            {#if event.starts_on<=day&&day<=event.ends_on}
+              <div class="heading event">
+                <div><strong>{event.title}</strong><small>{event.holiday?'Libur · ':''}{event.starts_on} – {event.ends_on}</small></div>
+                {#if calendar}<button class="quiet" disabled={pending} onclick={()=>removeEvent(event.title,event.starts_on)}>Hapus kegiatan</button>{/if}
+              </div>
+            {/if}
+          {/each}
           {#each sessions as m,i}
             <div class={{session:true,first:i===0,last:i===sessions.length-1}}>
               <div class="time" title={zone}>{m.start}<small>{m.end}</small></div>
@@ -272,6 +292,8 @@
   </div>
 {/if}
 <style>
+  .event {flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .event small {display:block}
   .heading,.bar-month,.jump,.task {display:flex;align-items:center;gap:12px}
   .heading,.jump,.task {justify-content:space-between}
   .agenda,.task-groups,.month,section,.task>span {min-width:0;overflow-wrap:anywhere}

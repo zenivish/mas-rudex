@@ -117,9 +117,18 @@
     {label:'Pengaturan AI',icon:Cpu,run:()=>ai.open()},
     {label:'Data dan cadangan',icon:HardDrive,run:()=>panel.open()}
   ];
+  function assist(){
+    if(page==='Agen akademik'||navigate('Agen akademik'))capture.open();
+  }
+  async function captured(answer:string){
+    const before=active?.id;
+    await load();
+    if(before!==active?.id)turns=[];
+    turns=[...turns.slice(-39),{question:'',answer}];
+  }
   const create=[
     {label:'Catat tugas',icon:Plus,run:()=>openTask('new')},
-    {label:'Dibantu AI',icon:ScanText,run:()=>capture.open()}
+    {label:'Dibantu AI',icon:ScanText,run:assist}
   ];
   type Action = {label:string;hint?:string;icon:typeof Search;run:()=>void};
   let commands=$derived.by(()=>{
@@ -280,7 +289,7 @@
     {#if ready}
       <button class="plain semester" disabled={busy} onclick={()=>visit('Semester')}><GraduationCap/><span>{active?.label??'Semester'}</span><ChevronDown size={17}/></button>
       <div class="tools">
-        <button class="plain scan" onclick={()=>capture.open()} title="Catat dari teks, gambar, atau PDF"><ScanText size={19}/>Dibantu AI</button>
+        <button class="plain scan" onclick={assist} title="Catat dari teks, gambar, atau PDF"><ScanText size={19}/>Dibantu AI</button>
         <Pengingat bind:missed bind:messages/>
         <button class="add" aria-keyshortcuts="Control+n" disabled={busy} onclick={()=>openTask('new')} title="Catat tugas (Ctrl + N)"><Plus size={20}/>Catat tugas</button>
         <button class="mobile-add" disabled={busy} aria-label="Catat" onclick={()=>show('Catat')}><Plus/></button>
@@ -311,7 +320,7 @@
     {:else}<p role="status">Tidak ada hasil untuk “{query}”.</p>{/each}
   </dialog>
 
-<Capture bind:this={capture} {active} setup={()=>ai.open()} refresh={restored}/>
+<Capture bind:this={capture} {active} setup={()=>ai.open()} refresh={captured}/>
 <main class="wrap">
   {#if messages.length}
     <div class="missed" role="status">
@@ -329,9 +338,9 @@
     {#if missed && page==='Hari ini'}
       <div class="missed" role="status"><span>{missed} pengingat terlewat saat aplikasi tidak aktif.</span><button class="quiet" onclick={()=>missed=0}>Tutup</button></div>
     {/if}
-    <Agenda capture={()=>capture.open()} hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} {openTask}/>
+    <Agenda capture={assist} hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} {openTask}/>
   {:else if page==='Agen akademik'}
-    <Agent bind:this={agent} bind:turns semester={active} setup={()=>ai.open()} {review} {openTask}/>
+    <Agent attach={(seed,file,instruction)=>capture.open(seed,file,instruction)} bind:this={agent} bind:turns semester={active} setup={()=>ai.open()} {review} {openTask}/>
   {:else if page==='Tugas'}
     <Tugas setup={()=>ai.open()} bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId} {proposal}/>
   {:else if active && page !== 'Semester'}

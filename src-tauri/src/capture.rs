@@ -18,6 +18,7 @@ pub struct Draft {
     ends_on: String,
     weeks: u16,
     zone: String,
+    events: Vec<db::Event>,
     courses: Vec<Class>,
     notes: Vec<String>,
 }
@@ -35,6 +36,8 @@ struct Class {
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Slot {
+    #[serde(skip_serializing)]
+    replaces: Vec<Plan>,
     day: String,
     start: String,
     end: String,
@@ -57,6 +60,7 @@ struct Work {
 pub struct Report {
     semester: bool,
     planned: bool,
+    events: usize,
     courses: usize,
     lecturers: usize,
     rooms: usize,
@@ -69,6 +73,7 @@ pub struct Report {
 impl Draft {
     pub fn check(&self) -> Result<(), String> {
         if self.courses.is_empty()
+            && self.events.is_empty()
             && self.label.trim().is_empty()
             && self.starts_on.is_empty()
             && self.ends_on.is_empty()
@@ -79,7 +84,8 @@ impl Draft {
                     .into(),
             );
         }
-        if self.courses.len() > 60
+        if self.events.len() > 100
+            || self.courses.len() > 60
             || self.courses.iter().any(|c| {
                 c.meetings.len() > 60
                     || c.tasks.len() > 60
@@ -215,6 +221,17 @@ pub fn save(
         .into_iter()
         .find(|s| Some(&s.id) == id.as_ref());
     report.planned = semester.as_ref().is_some_and(|s| s.state == "planned");
+    let has_events = !draft.events.is_empty();
+    for event in draft.events {
+        let sem = semester.as_ref().ok_or("Pilih semester untuk kalender.")?;
+        event.validate(sem)?;
+        let changed=tx.execute("INSERT INTO academic_events VALUES(?1,?2,?3,?4,?5) ON CONFLICT(semester_id,title,starts_on) DO NOTHING",
+            params![sem.id,event.title.trim(),event.starts_on,event.ends_on,event.holiday]).map_err(db_error)?;
+        if changed==0 && !tx.query_row("SELECT EXISTS(SELECT 1 FROM academic_events WHERE semester_id=?1 AND title=?2 AND starts_on=?3 AND ends_on=?4 AND holiday=?5)",params![sem.id,event.title.trim(),event.starts_on,event.ends_on,event.holiday],|r|r.get::<_,bool>(0)).map_err(db_error)? {
+            return Err(format!("Kegiatan {} sudah ada dengan detail berbeda. Periksa kalender dulu.",event.title));
+        }
+        report.events += changed;
+    }
     let mut count = 0;
     for class in draft.courses {
         let course = if class.name.trim().is_empty() {
@@ -250,19 +267,50 @@ pub fn save(
                     end: slot.end,
                     repeat_until: until,
                 };
-                let (conflicts, mut added) =
-                    schedule::save(&tx, sem, plan.clone(), confirmed, true)?;
-                if !conflicts.is_empty() {
-                    report.conflicts.extend(
-                        conflicts
-                            .into_iter()
-                            .map(|s| format!("{} dengan {s}", class.name)),
-                    );
-                    // Include this slot in the remaining checks. The transaction rolls back below.
-                    added = schedule::save(&tx, sem, plan, true, true)?.1;
+                let mut plans = vec![];
+                if slot.replaces.is_empty() {
+                    plans.push(plan);
+                } else {
+                    if slot.replaces.len() > 53 || (!slot.weekly && slot.replaces.len() > 1) {
+                        return Err("Periksa cakupan revisi jadwal.".into());
+                    }
+                    let current = schedule::list(&tx, sem)?;
+                    let delta = first - date(&slot.replaces[0].day)?;
+                    for old in slot.replaces {
+                        if old.course_id != *course_id
+                            || !current.iter().any(|m| !m.cancelled && m.plan == old)
+                        {
+                            return Err("Jadwal berubah. Buka ulang pratinjau revisi.".into());
+                        }
+                        let day = date(&old.day)?
+                            .checked_add_signed(delta)
+                            .ok_or("Tanggal revisi tidak valid.")?;
+                        plans.push(Plan {
+                            id: old.id,
+                            day: day.to_string(),
+                            repeat_until: None,
+                            ..plan.clone()
+                        });
+                    }
                 }
-                report.meetings += added;
-                report.skipped += expected.saturating_sub(added);
+                let inserting = plans[0].id.is_none();
+                for plan in plans {
+                    let (conflicts, mut added) =
+                        schedule::save(&tx, sem, plan.clone(), confirmed, inserting)?;
+                    if !conflicts.is_empty() {
+                        report.conflicts.extend(
+                            conflicts
+                                .into_iter()
+                                .map(|s| format!("{} dengan {s}", class.name)),
+                        );
+                        // Include this slot in the remaining checks. The transaction rolls back below.
+                        added = schedule::save(&tx, sem, plan, true, inserting)?.1;
+                    }
+                    report.meetings += added;
+                    if inserting {
+                        report.skipped += expected.saturating_sub(added);
+                    }
+                }
             }
         }
         let allowed: Vec<_> = course
@@ -314,7 +362,7 @@ pub fn save(
         }
         count += 1;
     }
-    if count == 0 && !report.semester {
+    if count == 0 && !report.semester && !has_events {
         return Err("Belum ada data untuk disimpan.".into());
     }
     if !report.conflicts.is_empty() {
@@ -350,6 +398,68 @@ mod tests {
         ]})).unwrap()
     }
 
+    #[test]
+    fn calendar_and_revisions_are_atomic() {
+        let mut db = db::open(Path::new(":memory:")).unwrap();
+        let mut d = example();
+        d.events=serde_json::from_value(json!([{"title":"Libur","starts_on":"2027-03-08","ends_on":"2027-03-08","holiday":true}])).unwrap();
+        let report = save(&mut db, d, None, Some(semester()), false).unwrap();
+        assert_eq!((report.events, report.meetings, report.skipped), (1, 31, 1));
+        let sem = db::list(&db).unwrap().remove(0);
+        let mut edit = example();
+        edit.courses.truncate(1);
+        edit.courses[0].tasks.clear();
+        let old = schedule::list(&db, &sem).unwrap().remove(0).plan;
+        let slot = &mut edit.courses[0].meetings[0];
+        slot.replaces = vec![old.clone()];
+        slot.weekly = false;
+        slot.room = "Lab baru".into();
+        let report = save(&mut db, edit, Some(sem.id.clone()), None, false).unwrap();
+        assert_eq!((report.meetings, report.rooms), (1, 1));
+        let current = schedule::list(&db, &sem).unwrap();
+        assert_eq!(current.len(), 31);
+        assert_eq!(current[0].plan.id, old.id);
+        assert_ne!(current[0].plan.room_id, old.room_id);
+        let next = current
+            .iter()
+            .find(|m| m.plan.course_id == old.course_id && m.plan.day == "2027-03-15")
+            .unwrap();
+        assert_eq!(next.plan.room_id, old.room_id);
+        let mut stale = example();
+        stale.courses[0].meetings[0].replaces = vec![old];
+        stale.events = serde_json::from_value(
+            json!([{"title":"UTS","starts_on":"2027-03-11","ends_on":"2027-03-12"}]),
+        )
+        .unwrap();
+        assert!(save(&mut db, stale, Some(sem.id), None, true).is_err());
+        assert_eq!(
+            db::events(&db, &db::list(&db).unwrap()[0]).unwrap().len(),
+            1
+        );
+    }
+
+    #[test]
+    fn event_only_and_invalid_dates() {
+        let mut db = db::open(Path::new(":memory:")).unwrap();
+        let id = db::save(&mut db, None, semester()).unwrap()[0].id.clone();
+        for (end, valid) in [
+            ("2027-03-04", true),
+            ("2027-03-04", true),
+            ("2027-07-01", false),
+            ("2027-03-03", false),
+        ] {
+            let d = serde_json::from_value(
+                json!({"events":[{"title":"UTS","starts_on":"2027-03-04","ends_on":end}]}),
+            )
+            .unwrap();
+            assert_eq!(
+                save(&mut db, d, Some(id.clone()), None, false).is_ok(),
+                valid
+            );
+        }
+        let sem = &db::list(&db).unwrap()[0];
+        assert_eq!(db::events(&db, sem).unwrap().len(), 1);
+    }
     #[test]
     fn one_upload_and_repeat() {
         let mut db = db::open(Path::new(":memory:")).unwrap();

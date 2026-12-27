@@ -15,7 +15,7 @@
     back?.focus();
   }
   type Dates={manual:number|null;previous:number|null;deleted:number|null};
-  type Preview={created:number;active:string|null;semesters:number;courses:number;meetings:number;tasks:number;turns:number;reports:number};
+  type Preview={created:number;active:string|null;semesters:number;courses:number;meetings:number;events:number;tasks:number;turns:number;reports:number};
   const date=(seconds:number)=>new Date(seconds*1000).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const send=<T,>(action:string,args:Record<string,unknown>={})=>invoke<T>('transfer_data',{request:{action,...args}});
   let dialog:HTMLDialogElement;
@@ -113,7 +113,7 @@
     <div class="summary">
       <strong>{preview.active??'Tanpa semester aktif'}</strong>
       <p>{preview.semesters} semester · {preview.courses} mata kuliah</p>
-      <p>{preview.meetings} pertemuan · {preview.tasks} tugas · {preview.turns} tanya jawab AI · {preview.reports} laporan</p>
+      <p>{preview.meetings} pertemuan · {preview.events} kegiatan · {preview.tasks} tugas · {preview.turns} tanya jawab AI · {preview.reports} laporan</p>
     </div>
     <p><strong>Semua data kuliah di perangkat ini akan diganti.</strong> Data lama disimpan sebagai cadangan otomatis sampai pemulihan berikutnya. Tema tetap sama.</p>
     <div class="actions">

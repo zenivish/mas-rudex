@@ -15,8 +15,9 @@ use std::{
 use uuid::Uuid;
 
 // Urutan induk ke anak. Nama tabel dan kolom selalu berasal dari aplikasi.
-const TABLES: [&str; 12] = [
+const TABLES: [&str; 13] = [
     "semesters",
+    "academic_events",
     "lecturers",
     "rooms",
     "courses",
@@ -29,7 +30,7 @@ const TABLES: [&str; 12] = [
     "reminder_options",
     "reminders",
 ];
-const FORMAT: &str = "mas-rudex/4";
+const FORMAT: &str = "mas-rudex/5";
 const DELETED: &str = "sebelum-penghapusan.json";
 const MANUAL: &str = "cadangan.json";
 const PREVIOUS: &str = "sebelum-pemulihan.json";
@@ -101,6 +102,10 @@ fn decode(text: &str) -> Result<CopyData, String> {
             task.entry("estimate_minutes".to_owned())
                 .or_insert(Value::Null);
         }
+        data.format = "mas-rudex/4".into();
+    }
+    if data.format == "mas-rudex/4" && !data.tables.contains_key("academic_events") {
+        data.tables.insert("academic_events".into(), vec![]);
         data.format = FORMAT.into();
     }
     if data.format != FORMAT {
@@ -179,6 +184,9 @@ fn replace(db: &Connection, data: &CopyData) -> Result<(), String> {
         return Err(INVALID.into());
     }
     for semester in db::list(db)? {
+        for event in db::events(db, &semester)? {
+            event.validate(&semester)?;
+        }
         let dates = academics::date(&semester.starts_on)?..=academics::date(&semester.ends_on)?;
         for meeting in crate::schedule::list(db, &semester)? {
             if !dates.contains(&academics::date(&meeting.slot_date)?)
@@ -377,7 +385,7 @@ pub fn run(
                 .map(|s| s.label);
             Ok(
                 json!({"created":data.created_at,"active":active,"semesters":data.tables["semesters"].len(),
-                "courses":data.tables["courses"].len(),"meetings":data.tables["meetings"].len(),
+                "events":data.tables["academic_events"].len(),"courses":data.tables["courses"].len(),"meetings":data.tables["meetings"].len(),
                 "tasks":data.tables["tasks"].len(),"turns":data.tables["study_turns"].len(),"reports":data.tables["reports"].len()}),
             )
         }
@@ -485,12 +493,37 @@ mod tests {
     }
 
     #[test]
+    fn calendar_roundtrip_and_legacy() {
+        let db = sample();
+        let semester = db::list(&db).unwrap().remove(0);
+        db.execute(
+            "INSERT INTO academic_events VALUES(?1,'UTS',?2,?2,0)",
+            rusqlite::params![semester.id, semester.starts_on],
+        )
+        .unwrap();
+        let mut copy = decode(&snapshot(&db).unwrap()).unwrap();
+        let target = sample();
+        replace(&target, &copy).unwrap();
+        assert_eq!(db::events(&target, &semester).unwrap()[0].title, "UTS");
+        copy.tables.get_mut("academic_events").unwrap()[0]
+            .insert("ends_on".into(), json!("9999-12-31"));
+        assert!(replace(&sample(), &copy).is_err());
+        copy.tables.remove("academic_events");
+        copy.format = "mas-rudex/4".into();
+        let upgraded = decode(&serde_json::to_string(&copy).unwrap()).unwrap();
+        assert!(upgraded.tables["academic_events"].is_empty());
+    }
+    #[test]
     fn cadangan_lama_tanpa_riwayat() {
         let mut legacy: Value = serde_json::from_str(&snapshot(&sample()).unwrap()).unwrap();
         legacy["tables"]["tasks"][0]
             .as_object_mut()
             .unwrap()
             .remove("estimate_minutes");
+        legacy["tables"]
+            .as_object_mut()
+            .unwrap()
+            .remove("academic_events");
         legacy["format"] = json!("mas-rudex/3");
         let upgraded = decode(&legacy.to_string()).unwrap();
         assert_eq!(upgraded.tables["tasks"][0]["estimate_minutes"], Value::Null);

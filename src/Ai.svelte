@@ -251,7 +251,7 @@
         <button class="primary" disabled={!!busy} onclick={()=>connect()}>Uji dan simpan</button>
       </div>
     {:else}
-      <p>Pilih “Dibantu AI” di Hari ini atau Tugas untuk membaca chat dan file kuliah.</p>
+      <p>Buka Agen AI untuk mengobrol atau melampirkan jadwal dan kalender.</p>
       <div class="actions">
         <button class="quiet" disabled={!!busy} onclick={()=>{cloud=!saved?.port;show('pick')}}>Ganti penyedia atau model</button>
         <button class="primary" disabled={!!busy} onclick={()=>connect(true)}>Uji ulang</button>
