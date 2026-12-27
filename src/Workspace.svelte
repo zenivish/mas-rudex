@@ -271,9 +271,9 @@
   p,span,summary {font-size:14px;line-height:1.5;color:var(--soft)}
   summary {cursor:pointer;padding-block:8px}
   .jump {color:var(--soft);background:none;border:none;text-decoration:underline;font-size:14px;padding:6px 0;text-align:left}
-  textarea {display:block;width:100%;min-width:0;padding:11px;resize:vertical;color:var(--ink);background:var(--bg);border-radius:8px;border:1px solid var(--border);font:400 16px/1.5 "Segoe UI",sans-serif}
+  textarea {display:block;width:100%;min-width:0;padding:11px;resize:vertical;color:var(--ink);background:var(--bg);border-radius:8px;border:1px solid var(--border);font:400 16px/1.5 "IBM Plex Sans",sans-serif}
   .writing,.paper {flex:1 1 auto;height:46vh;min-height:175px;resize:none;padding:22px}
-  .writing,.paper p {font:18px/1.7 Georgia,serif;color:var(--ink)}
+  .writing,.paper p {font:18px/1.7 Newsreader,Georgia,serif;color:var(--ink)}
   .paper {overflow:auto;border:1px solid var(--line);border-radius:10px}
   .paper p,.sample {white-space:pre-wrap;margin-bottom:16px}
   .sample {margin-top:12px;max-height:180px;overflow:auto}

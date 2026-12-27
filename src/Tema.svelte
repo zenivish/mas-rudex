@@ -1,18 +1,19 @@
 <script lang="ts">
   const key = 'mas-rudex-theme';
   const presets = ['#f9b782','#8bc5ff','#ae96ff','#f995ad','#68d5aa'];
-  const defaults = { light:false, color:'' };
+  const defaults = { light:false, color:'',campus:true };
   let error = $state('');
   function read() {
     try {
       const prefs = JSON.parse(localStorage.getItem(key) ?? 'null');
-      if (typeof prefs?.light==='boolean' && /^(#[0-9a-f]{6})?$/i.test(prefs.color)) return prefs as typeof defaults;
+      if (typeof prefs?.light==='boolean' && /^(#[0-9a-f]{6})?$/i.test(prefs.color)) return {...defaults,...prefs} as typeof defaults;
     } catch { /* Pakai monokrom jika pengaturan lama tidak terbaca. */ }
     return defaults;
   }
   let theme = $state(read());
   let dialog: HTMLDialogElement;
-  const accent = $derived(theme.color || (theme.light?'#000000':'#ffffff'));
+  export function open(){dialog.showModal()}
+  const accent = $derived(theme.color || (theme.light?'#161614':'#f6f3eb'));
 
   function luminance(hex:string) {
     const [r,g,b] = [1,3,5].map(i=>{
@@ -25,6 +26,7 @@
   $effect(()=>{
     const root = document.documentElement;
     const l = luminance(accent);
+    root.dataset.campus=theme.campus?'on':'off';
     root.dataset.mode = theme.light ? 'light':'dark';
     root.style.setProperty('--accent',accent);
     root.style.setProperty('--on-accent',l>0.179?'#000':'#fff');
@@ -32,18 +34,13 @@
     root.style.setProperty('--tint',theme.color || 'var(--base)');
   });
 
-  function choose(light:boolean,color:string) {
-    theme = {light,color};
+  function choose(light:boolean,color:string,campus=theme.campus) {
+    theme = {light,color,campus};
     try { localStorage.setItem(key,JSON.stringify(theme)); error=''; }
     catch {error='Tema berubah untuk sesi ini. Pengaturan tidak bisa disimpan.';}
   }
 </script>
 
-<button class="quiet theme" aria-label="Tema" title="Tema" onclick={()=>dialog.showModal()} aria-haspopup="dialog">
-  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-    <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
-  </svg><span>Tema</span>
-</button>
 <dialog bind:this={dialog} aria-labelledby="theme-title">
   <h2 id="theme-title">Tema</h2>
   <fieldset>
@@ -66,15 +63,15 @@
       <code>{accent.toUpperCase()}</code>
     </label>
   </fieldset>
+  <label class="illustration"><input type="checkbox" checked={theme.campus} onchange={e=>choose(theme.light,theme.color,e.currentTarget.checked)}/>Tampilkan ilustrasi kampus</label>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <div class="actions">
-    <button class="quiet" onclick={()=>choose(false,'')}>Atur ulang</button>
+    <button class="quiet" onclick={()=>choose(false,'',true)}>Atur ulang</button>
     <button class="primary" onclick={()=>dialog.close()}>Selesai</button>
   </div>
 </dialog>
 <style>
-  .theme {display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:24px}
-  @media(max-width:410px){.theme {width:44px;padding:0;justify-content:center}.theme span {display:none}}
+  .illustration {display:flex;align-items:center;margin:22px 0}
   dialog {width:min(405px,94vw)}
   legend {padding:0 0 12px;color:var(--soft)}
   .modes,.colors {display:flex;gap:8px;flex-wrap:wrap}

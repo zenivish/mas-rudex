@@ -84,11 +84,6 @@
   }
 </script>
 
-<button class="quiet data" aria-label="Data" aria-keyshortcuts="Control+Shift+d" title="Data dan pintasan" aria-haspopup="dialog" {disabled} onclick={open}>
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-    <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>
-  </svg><span>Data</span>
-</button>
 <dialog bind:this={dialog} aria-labelledby="data-title" oncancel={e=>{if(busy)e.preventDefault()}} onclose={reset}>
   <div class="head">
     <h2 id="data-title">{preview?'Periksa cadangan':'Data kuliah'}</h2>
@@ -143,7 +138,7 @@
     <details>
       <summary>Pintasan keyboard</summary>
       <div class="line">Catat tugas <kbd>Ctrl + N</kbd></div>
-      <div class="line">Cari tugas <kbd>Ctrl + K</kbd></div>
+      <div class="line">Cari tugas dan menu <kbd>Ctrl + K</kbd></div>
       <div class="line">Buka data kuliah <kbd>Ctrl + Shift + D</kbd></div>
       <div class="line">Tutup dialog <kbd>Esc</kbd></div>
     </details>
@@ -151,9 +146,8 @@
 </dialog>
 
 <style>
-  .head,.line,.buttons,.data {display:flex;align-items:center;gap:8px}
+  .head,.line,.buttons {display:flex;align-items:center;gap:8px}
   .head,.line {justify-content:space-between}
-  .data {border-radius:24px;padding:8px 13px}
   .close {min-width:44px;display:grid;place-items:center;padding:0;border-color:transparent}
   dialog {width:min(540px,94vw);overflow-wrap:anywhere}
   p,small {font-size:15px;line-height:1.5;color:var(--soft)}
@@ -172,8 +166,6 @@
   .summary,.actions {margin-top:20px}
   .summary p {margin-top:5px}
   @media(max-width:540px){
-    .data {width:44px;justify-content:center;padding:0}
-    .data span {display:none}
     .line,.buttons {gap:10px}
     .actions {flex-direction:column-reverse;align-items:stretch}
   }

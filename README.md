@@ -1,14 +1,25 @@
 # Mas Rudex
 
-Mas Rudex v0.9.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v0.10.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.9.0) · [Pengujian v0.9](docs/uji-v09.md) · [Belajar Rust lewat ruang laporan](docs/belajar-rust-v09.md)
+[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.10.0) · [Uji v0.10](docs/uji-v010.md) · [Belajar Rust lewat satu klik](docs/belajar-rust-v010.md)
 
-**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. Saat pertama dibuka, v0.9 menambahkan tabel laporan. Versi lama tidak dapat membuka database yang sudah diperbarui.
+**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.10 memakai struktur database yang sama dengan v0.9.
+
+![Agenda dengan jadwal, ruang kelas dan tenggat](docs/agenda-v010.png)
+
+## Yang baru di v0.10
+
+- Pilih tanggal di baris mingguan atau gunakan tombol panah untuk melihat jadwal dan tenggat pada hari itu. Klik **Hari ini** untuk kembali.
+- Tekan **Ctrl + K** untuk membuka menu atau mencari tugas lewat judul dan nama mata kuliah. Gunakan ↑ dan ↓, lalu Enter.
+- Di **Tugas**, pilih judul untuk melihat ketentuan, mencentang langkah, membuka laporan atau menanyakan materi ke asisten. Ikon pensil membuka formulir lengkap.
+- Gunakan tombol panah ganda untuk meringkas navigasi. Pada [layar sempit](docs/seluler-v010.png), buka **Menu** di bawah atau tekan **+** untuk memilih pencatatan manual atau dengan AI. Versi ini berjalan di Windows x64.
+
+![Daftar dan detail tugas dengan navigasi ringkas](docs/tugas-v010.png)
 
 ## Menulis laporan
 
-Di **Tugas**, buka tugas atau draf yang sudah tersimpan, lalu pilih **Laporan**. Setiap tugas memiliki satu laporan lokal. Kamu bisa menulis dan mengekspor tanpa profil AI.
+Di **Tugas**, buka tugas atau draf yang sudah tersimpan, lalu pilih **Buka laporan**. Setiap tugas memiliki satu laporan lokal. Kamu bisa menulis dan mengekspor tanpa profil AI.
 
 ![Ruang laporan untuk praktikum linked list](docs/laporan-v09.png)
 
@@ -51,7 +62,7 @@ Profil AI awal kosong. Kamu bisa mencatat secara manual tanpa penyedia. Jika ing
 
 ![Memilih penyedia lokal di wizard AI](docs/ai-v06.png)
 
-1. Klik **AI** di bagian atas. Pilih **Lokal** atau **Cloud** lalu klik nama penyedia. Pilih **Lewati dulu** jika ingin kembali ke agenda.
+1. Buka **Pengaturan → Pengaturan AI**. Pilih **Lokal** atau **Cloud** lalu klik nama penyedia. Pilih **Lewati dulu** jika ingin kembali ke agenda.
 2. Untuk lokal, jalankan server di laptop ini, unduh model chat melalui aplikasi penyedia dan cocokkan port. Untuk cloud, masukkan kunci API pribadimu. Klik **Ambil daftar model** atau ketik ID model. Beberapa model di daftar hanya mendukung jenis permintaan lain, misalnya pembuatan gambar. Pilih model yang mendukung chat.
 3. Pilih **Lanjut**, periksa nama penyedia dan ID model, lalu tekan **Uji dan simpan**. Aplikasi mengirim satu pesan pendek, “Balas OK.” Uji memakai batas 256 token keluaran dan waktu tunggu 60 detik. Profil baru disimpan setelah ada jawaban teks. Jika gagal, profil sebelumnya tetap ada.
 
@@ -68,7 +79,7 @@ Profil AI awal kosong. Kamu bisa mencatat secara manual tanpa penyedia. Jika ing
 
 Di Windows, profil dan kunci disimpan bersama di `ai-profile.bin` dengan [perlindungan untuk pengguna Windows saat ini](https://learn.microsoft.com/en-us/windows/win32/seccng/protection-descriptors). Profil berada di luar SQLite, cadangan dan ekspor. Setelah pindah laptop, atur AI kembali. Hindari membagikan file profil atau tangkapan layar yang memuat kunci.
 
-**Mengganti koneksi.** Buka **AI → Ganti penyedia atau model**. Masukkan kembali kunci saat mengganti model cloud. **Uji ulang** memeriksa profil tersimpan. **Hapus profil** menghapus konfigurasi di perangkat. Untuk mencabut kunci API, gunakan dasbor penyedia.
+**Mengganti koneksi.** Buka **Pengaturan AI → Ganti penyedia atau model**. Masukkan kembali kunci saat mengganti model cloud. **Uji ulang** memeriksa profil tersimpan. **Hapus profil** menghapus konfigurasi di perangkat. Untuk mencabut kunci API, gunakan dasbor penyedia.
 
 ## Mulai mengatur kuliah
 
@@ -77,7 +88,7 @@ Di **Hari ini**, ikuti [panduan awal](docs/panduan-v05.png) untuk membuat semest
 | Pintasan | Fungsi |
 | --- | --- |
 | Ctrl + N | Buka formulir tugas baru |
-| Ctrl + K | Cari judul tugas. Saat daftar kosong, fokus berpindah ke tombol Catat tugas. |
+| Ctrl + K | Cari tugas dan menu. |
 | Ctrl + Shift + D | Buka menu Data |
 | Esc | Tutup dialog atau batalkan tindakan |
 
@@ -85,7 +96,7 @@ Pintasan berlaku di jendela Mas Rudex. Tutup dialog yang terbuka sebelum memakai
 
 ## Cadangan dan pindah laptop
 
-Buka **Data** di sebelah lonceng. Di jendela sempit, tombol ini memakai ikon silinder. Mas Rudex menyalin semua semester, termasuk arsip, mata kuliah, dosen, ruangan, jadwal, tugas beserta checklist, pengingat, riwayat asisten, serta laporan dan template DOCX yang disimpan. Tema tersimpan di perangkat masing-masing.
+Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rudex menyalin semua semester, termasuk arsip, mata kuliah, dosen, ruangan, jadwal, tugas beserta checklist, pengingat, riwayat asisten, serta laporan dan template DOCX yang disimpan. Tema tersimpan di perangkat masing-masing.
 
 - **Cadangkan** menyimpan satu salinan manual di perangkat ini. **Perbarui** mengganti salinan manual setelah konfirmasi. Untuk memakainya, pilih **Pulihkan**.
 - **Ekspor JSON** menghasilkan file baru di folder Unduhan. Simpan salinan di tempat pribadi di luar laptop. File berisi teks tanpa enkripsi, termasuk kontak dosen, isi catatan, pertanyaan dan jawaban asisten.
@@ -95,12 +106,12 @@ Buka **Data** di sebelah lonceng. Di jendela sempit, tombol ini memakai ikon sil
 
 ![Pratinjau pemulihan dengan data contoh](docs/pemulihan-v05.png)
 
-**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.9, termasuk lewat mode pengembangan. Saat pertama dibuka, versi ini memperbarui struktur data secara otomatis. Versi sebelumnya tidak dapat membuka basis data yang sudah diperbarui.
+**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.10, termasuk lewat mode pengembangan. Jika kamu memakai versi sebelum v0.9, aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
 
 ## Agenda harian
 
-- **Hari ini** menampilkan kelas yang sedang berlangsung, kelas berikutnya, tugas terlambat, tenggat tujuh hari ke depan, serta draf. Tiap bagian tugas menampilkan hingga lima judul. Buka **Semua tugas** untuk sisanya.
-- **Kalender** menandai tanggal yang memuat kelas, ujian, atau tenggat. Pilih tanggal untuk melihat isinya. Klik judul tugas untuk mengeditnya.
+- **Hari ini** menampilkan kelas yang sedang berlangsung, kelas berikutnya, tugas terlambat, tenggat terdekat, serta draf. Tiap bagian tugas menampilkan hingga lima judul. Buka **Semua tugas** untuk sisanya.
+- **Kalender** menandai tanggal yang memuat kelas, ujian, atau tenggat. Pilih tanggal untuk melihat isinya. Klik judul tugas untuk melihat detail.
 - Di **Semester**, pilih **Arsipkan** untuk melihat jumlah tugas yang belum dikumpulkan sebelum mengonfirmasi. Agenda dan pengingat semester itu berhenti. Pilih **Aktifkan kembali** untuk melihat datanya lagi. Semester yang sebelumnya aktif berubah menjadi rencana.
 - Klik ikon lonceng untuk mengatur semua pengingat. Bawaannya 15 menit sebelum kelas serta 1.440 dan 60 menit sebelum tenggat. Hilangkan centang untuk mematikan salah satu. Angka 0 berarti tepat saat kelas dimulai atau tugas jatuh tempo.
 
@@ -109,16 +120,16 @@ Buka **Data** di sebelah lonceng. Di jendela sempit, tombol ini memakai ikon sil
 ## Dari draf sampai terkumpul
 
 1. Pilih **Catat tugas**, tulis judul, lalu tekan **Simpan draf**. Draf tanpa mata kuliah tetap terlihat ketika kamu berganti semester.
-2. Buat semester dan mata kuliah. Buka draf dengan mengeklik judulnya, pilih kelas dan isi tenggat kalau jamnya sudah pasti. Kalau dosen baru memberi tanggal, catat tanggal itu di **Ketentuan** dulu.
+2. Buat semester dan mata kuliah. Buka draf, klik ikon pensil, pilih kelas dan isi tenggat kalau jamnya sudah pasti. Kalau dosen baru memberi tanggal, catat tanggal itu di **Ketentuan** dulu.
 3. Tambah langkah di **Checklist**. Untuk tugas kelompok, buka **Prioritas, jenis, tautan dan catatan**. Tekan **Simpan tugas**. Cari judul atau gunakan filter untuk menemukan tugas itu lagi.
-4. Setelah mengirim file ke dosen, pilih **Sudah dikumpulkan** di **Status tugas**, lalu simpan. Tanda centang terakhir di checklist hanya mencatat progres. Untuk membuka kembali tugas, pilih status lain.
+4. Setelah mengirim file ke dosen, klik lingkaran di samping tugas untuk memindahkannya ke **Selesai**. Ini hanya mengubah catatan lokal. Klik lingkaran lagi di tab **Selesai** untuk mengembalikannya ke **Belum dimulai**. Checklist tetap tersimpan.
 5. Halaman Tugas menampilkan tenggat terdekat lebih dulu. Label **Terlambat** hanya muncul pada tugas aktif yang melewati tenggat.
 
-Di **Tema**, pilih mode terang atau gelap dan warna aksen. Perubahan tersimpan di penyimpanan lokal tampilan aplikasi. **Atur ulang** mengembalikan tema gelap hitam putih.
+Di **Pengaturan → Tema**, pilih mode terang atau gelap, warna aksen dan apakah ilustrasi kampus ditampilkan. Perubahan tersimpan di penyimpanan lokal tampilan aplikasi. **Atur ulang** mengembalikan tema gelap hitam putih.
 
 ## Coba jadwal pertamamu
 
-1. Simpan semester pertama dan pilih **Buka jadwal**. Kalau sudah ada semester aktif, pilih **Kuliah** di bagian atas.
+1. Simpan semester pertama dan pilih **Buka jadwal**. Kalau sudah ada semester aktif, pilih **Jadwal**.
 2. Tambahkan dosen dan ruangan jika sudah diketahui. Keduanya bisa dipakai lintas semester. Buka **Mata kuliah** dan tambahkan kelas. Pengajar bisa dipilih lebih dari satu.
 3. Buka **Jadwal** lalu pilih **Tambah pertemuan**. Isi tanggal pertama, pilih jam sesuai zona kampus, dan centang **Ulangi setiap minggu** bila perlu. Periksa jumlah pertemuan sebelum menyimpan. Maksimum 53 pertemuan per seri.
 4. Pilih **Edit** untuk memindahkan satu pertemuan. **Batalkan** mempertahankan riwayat dan **Pulihkan** mengaktifkan kelas itu lagi. Jika waktu bertabrakan, periksa peringatannya sebelum memilih **Tetap simpan**.
@@ -137,6 +148,8 @@ npm.cmd run tauri dev
 Jalankan instalasi dependensi saat setup awal atau setelah perubahan file kunci. Unduhan pertama perlu internet. Halaman Vite di browser biasa tidak memiliki akses ke SQLite. Gunakan jendela desktop yang dibuka Tauri. Tekan Ctrl+C di terminal untuk menghentikan sesi pengembangan.
 
 ## Belajar Rust
+
+Mulai dengan [alur centang tugas](docs/belajar-rust-v010.md) atau [cara kerja ruang laporan](docs/belajar-rust-v09.md).
 
 Coba [membaca jadwal dan menyimpan satu transaksi](docs/belajar-rust-v07.md) atau pelajari [alur pengujian koneksi AI](docs/belajar-rust-v06.md). Ikuti [alur impor dan pembatalan transaksi di Rust](docs/belajar-rust-v05.md). Pelajari juga [cara Rust mengirim ringkasan dan membuka satu tugas](docs/belajar-rust-v041.md). Pelajari [cara menghitung waktu pengingat dan menguji deadline tanpa menunggu](docs/belajar-rust-v04.md).
 
@@ -163,4 +176,4 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 3. Rust memeriksa aturan di [academics.rs](src-tauri/src/academics.rs).
 4. [db.rs](src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
-Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.10](docs/uji-v010.md), [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).

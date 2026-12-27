@@ -131,7 +131,6 @@
   }
 </script>
 
-<button class="quiet ai" aria-label="Pengaturan AI" title="Pengaturan AI" aria-haspopup="dialog" onclick={open}>AI</button>
 <dialog bind:this={dialog} aria-labelledby="ai-title" oncancel={e=>{if(busy)e.preventDefault()}} onclose={clear}>
   <div class="top">
     <span class="meta">{stage==='saved'||stage==='remove'?'Pengaturan AI':'Langkah '+step+' dari 3'}</span>
@@ -237,7 +236,6 @@
   {/if}
 </dialog>
 <style>
-  .ai {width:46px;padding:0;border-radius:50%;font-size:16px;font-weight:650}
   dialog {width:min(510px,94vw);overflow-wrap:anywhere;padding-top:14px}
   .top,.provider,.switch,.switch button,.close,.summary {display:flex;align-items:center;gap:10px}
   .top {justify-content:space-between}
@@ -279,6 +277,5 @@
     fieldset {gap:10px;margin-top:12px}
     .actions button {flex:1 1 auto}
     h2 {font-size:26px}
-    .ai {width:44px}
   }
 </style>

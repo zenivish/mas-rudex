@@ -1,7 +1,7 @@
 {
   "name": "mas-rudex",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,9 @@
     "test": "cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "6.0.0",
+    "@fontsource-variable/newsreader": "6.0.0",
+    "@lucide/svelte": "1.96.0",
     "@tauri-apps/api": "^2.0.0",
     "fflate": "0.8.4",
     "pdfjs-dist": "5.7.284",

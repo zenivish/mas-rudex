@@ -33,8 +33,21 @@ pub struct Task {
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum Change {
-    Save { data: Box<Task> },
-    Delete { id: String },
+    Save {
+        data: Box<Task>,
+    },
+    Delete {
+        id: String,
+    },
+    SetSubmitted {
+        id: String,
+        submitted: bool,
+    },
+    SetStep {
+        id: String,
+        step: String,
+        done: bool,
+    },
 }
 
 #[derive(Serialize, Debug)]
@@ -238,7 +251,9 @@ pub fn board(
     if let Some(change) = change {
         let key = match &change {
             Change::Save { data } => data.id.as_ref(),
-            Change::Delete { id } => Some(id),
+            Change::Delete { id }
+            | Change::SetSubmitted { id, .. }
+            | Change::SetStep { id, .. } => Some(id),
         };
         if let Some(id) = key {
             let visible: bool = tx
@@ -264,6 +279,31 @@ pub fn board(
                     crate::reminders::sync(&tx, crate::reminders::now())?;
                 }
             }
+            Change::SetSubmitted { id, submitted } => {
+                let changed = tx
+                    .execute(
+                        "UPDATE tasks SET status=CASE WHEN ?1 THEN 'submitted' ELSE 'todo' END,
+                       submitted_at=CASE WHEN ?1 THEN unixepoch() END, updated_at=unixepoch()
+                     WHERE id=?2 AND status!='draft' AND (status='submitted')<>?1",
+                        params![submitted, id],
+                    )
+                    .map_err(db_error)?;
+                if changed == 0 {
+                    return Err("Periksa status tugas sebelum menandainya lagi.".into());
+                }
+                crate::reminders::sync(&tx, crate::reminders::now())?;
+            }
+            Change::SetStep { id, step, done } => {
+                let changed = tx.execute(
+                    "UPDATE checklist_items SET is_done=?1,updated_at=unixepoch() WHERE id=?2 AND task_id=?3",
+                    params![done, step, id],
+                ).map_err(db_error)?;
+                if changed == 0 {
+                    return Err("Langkah tidak ditemukan dalam tugas ini.".into());
+                }
+                tx.execute("UPDATE tasks SET updated_at=unixepoch() WHERE id=?1", [id])
+                    .map_err(db_error)?;
+            }
             Change::Delete { id } => {
                 tx.execute("DELETE FROM tasks WHERE id=?1", [id])
                     .map_err(db_error)?;
@@ -277,4 +317,48 @@ pub fn board(
         tasks,
         offset_seconds: active.as_ref().map(schedule::offset).unwrap_or_default(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quick_actions_respect_task_and_semester() {
+        let mut db = db::open(std::path::Path::new(":memory:")).unwrap();
+        db.execute_batch("INSERT INTO semesters VALUES ('s','Genap','2027-03-01','2027-06-30','Asia/Makassar','active',0,0);
+            INSERT INTO courses VALUES ('c','s','Struktur Data',NULL,'2A',3,0,0);
+            INSERT INTO tasks(id,title,course_id,status,due_at,created_at,updated_at) VALUES ('t','Laporan','c','doing',4070908800,0,0);
+            INSERT INTO checklist_items(id,task_id,label,position,is_done,created_at,updated_at) VALUES ('i','t','Periksa',0,0,0,0);").unwrap();
+        let submit = |submitted| {
+            Some(Change::SetSubmitted {
+                id: "t".into(),
+                submitted,
+            })
+        };
+        let step = |key: &str| {
+            Some(Change::SetStep {
+                id: "t".into(),
+                step: key.into(),
+                done: true,
+            })
+        };
+        let semester = Some("s");
+        assert!(board(&mut db, None, submit(true)).is_err());
+        assert!(board(&mut db, semester, step("lain")).is_err());
+        assert_eq!(
+            board(&mut db, semester, step("i")).unwrap().tasks[0].done,
+            1
+        );
+        board(&mut db, semester, submit(true)).unwrap();
+        assert!(board(&mut db, semester, submit(true)).is_err());
+        let done = detail(&mut db, semester, "t").unwrap();
+        assert!(done.submitted_at.is_some() && done.checklist[0].is_done);
+        board(&mut db, semester, submit(false)).unwrap();
+        let reopened = detail(&mut db, semester, "t").unwrap();
+        assert_eq!(reopened.status, "todo");
+        assert!(reopened.submitted_at.is_none());
+        db.execute("UPDATE tasks SET status='draft'", []).unwrap();
+        assert!(board(&mut db, semester, submit(true)).is_err());
+    }
 }

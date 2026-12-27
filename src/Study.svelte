@@ -224,7 +224,7 @@
   .toggle input {width:18px;min-height:18px;accent-color:var(--accent)}
   fieldset {gap:14px;margin:0;grid-template-columns:minmax(0,1fr)}
   button.quiet {padding:7px 11px;min-height:42px;font-size:14px}
-  textarea {width:100%;padding:10px;border-radius:9px;resize:vertical;border:1px solid var(--border);background:var(--panel);color:inherit;font:400 16px/1.5 "Segoe UI",sans-serif}
+  textarea {width:100%;padding:10px;border-radius:9px;resize:vertical;border:1px solid var(--border);background:var(--panel);color:inherit;font:400 16px/1.5 "IBM Plex Sans",sans-serif}
   summary {cursor:pointer;line-height:1.45;padding:10px 0;color:var(--soft)}
   article label,details label {margin-block:12px}
   footer {border-top:1px solid var(--line)}
