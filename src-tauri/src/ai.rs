@@ -106,14 +106,24 @@ enum Job {
     Check,
     Extract(Source),
     Study(Value),
+    Report(Value),
 }
 
-pub fn study(dir: &Path, expected: Value, messages: Value) -> Result<String, String> {
+pub fn compose(
+    dir: &Path,
+    expected: Value,
+    messages: Value,
+    report: bool,
+) -> Result<String, String> {
     let profile = load(&dir.join("ai-profile.bin"))?;
     if profile.summary() != expected {
         return Err("Profil AI berubah. Buka ulang asisten.".into());
     }
-    let answer = profile.send(Job::Study(messages))?;
+    let answer = profile.send(if report {
+        Job::Report(messages)
+    } else {
+        Job::Study(messages)
+    })?;
     Ok(answer.as_str().ok_or(RESPONSE_ERROR)?.to_owned())
 }
 
@@ -145,7 +155,8 @@ impl Profile {
     fn send(&self, job: Job) -> Result<Value, String> {
         let list = matches!(job, Job::Models);
         let extracting = matches!(job, Job::Extract(_));
-        let studying = matches!(job, Job::Study(_));
+        let report = matches!(job, Job::Report(_));
+        let studying = report || matches!(job, Job::Study(_));
         let base = self.base()?;
         let client = Client::builder()
             .no_proxy()
@@ -167,7 +178,7 @@ impl Profile {
                 return Err("Periksa ID model chat.".into());
             }
             let mut body = json!({"model":self.model,"stream":false});
-            let tokens = if extracting {
+            let tokens = if extracting || report {
                 4096
             } else if studying {
                 768
@@ -207,7 +218,7 @@ impl Profile {
                     }
                 }
                 body["messages"] = json!([{"role":"system","content":INSTRUCTIONS},message]);
-            } else if let Job::Study(messages) = job {
+            } else if let Job::Study(messages) | Job::Report(messages) = job {
                 body["messages"] = messages;
             } else {
                 body["messages"] = json!([{"role":"user","content":"Balas OK."}]);
@@ -219,7 +230,7 @@ impl Profile {
                     body["format"] = json!("json");
                     json!({"num_predict":tokens,"temperature":0,"num_ctx":12288})
                 } else if studying {
-                    json!({"num_predict":tokens,"num_ctx":8192})
+                    json!({"num_predict":tokens,"num_ctx":if report {16384} else {8192}})
                 } else {
                     json!({"num_predict":tokens})
                 };
@@ -305,7 +316,7 @@ impl Profile {
         }
         if studying {
             let text = answer["content"].as_str().ok_or(RESPONSE_ERROR)?.trim();
-            if text.chars().count() > 12000 || text.contains('\0') {
+            if text.chars().count() > (if report { 32000 } else { 12000 }) || text.contains('\0') {
                 return Err(RESPONSE_ERROR.into());
             }
             if result["done_reason"] == "length"

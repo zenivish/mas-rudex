@@ -15,7 +15,7 @@ use std::{
 use uuid::Uuid;
 
 // Urutan induk ke anak. Nama tabel dan kolom selalu berasal dari aplikasi.
-const TABLES: [&str; 11] = [
+const TABLES: [&str; 12] = [
     "semesters",
     "lecturers",
     "rooms",
@@ -25,10 +25,11 @@ const TABLES: [&str; 11] = [
     "tasks",
     "checklist_items",
     "study_turns",
+    "reports",
     "reminder_options",
     "reminders",
 ];
-const FORMAT: &str = "mas-rudex/2";
+const FORMAT: &str = "mas-rudex/3";
 const MANUAL: &str = "cadangan.json";
 const PREVIOUS: &str = "sebelum-pemulihan.json";
 const INVALID: &str = "Isi cadangan tidak valid atau tidak lengkap. Pilih file lain.";
@@ -88,6 +89,10 @@ fn decode(text: &str) -> Result<CopyData, String> {
     let mut data: CopyData = serde_json::from_str(text).map_err(|_| INVALID)?;
     if data.format == "mas-rudex/1" && !data.tables.contains_key("study_turns") {
         data.tables.insert("study_turns".into(), vec![]);
+        data.format = "mas-rudex/2".into();
+    }
+    if data.format == "mas-rudex/2" && !data.tables.contains_key("reports") {
+        data.tables.insert("reports".into(), vec![]);
         data.format = FORMAT.into();
     }
     if data.format != FORMAT {
@@ -99,6 +104,9 @@ fn decode(text: &str) -> Result<CopyData, String> {
         || data.tables["reminder_options"].len() != 1
     {
         return Err(INVALID.into());
+    }
+    for row in &data.tables["reports"] {
+        crate::report::validate_stored(row.get("content").and_then(Value::as_str).ok_or(INVALID)?)?;
     }
     Ok(data)
 }
@@ -263,7 +271,7 @@ pub fn run(
             Ok(
                 json!({"created":data.created_at,"active":active,"semesters":data.tables["semesters"].len(),
                 "courses":data.tables["courses"].len(),"meetings":data.tables["meetings"].len(),
-                "tasks":data.tables["tasks"].len(),"turns":data.tables["study_turns"].len()}),
+                "tasks":data.tables["tasks"].len(),"turns":data.tables["study_turns"].len(),"reports":data.tables["reports"].len()}),
             )
         }
         Action::Restore { text } => {
@@ -295,6 +303,7 @@ mod tests {
             INSERT INTO tasks(id,title,course_id,status,due_at,created_at,updated_at) VALUES ('t','Laporan 📚','c','doing',4070908800,0,0);
             INSERT INTO checklist_items VALUES ('i','t','Uji',0,1,0,0);
             INSERT INTO study_turns VALUES(1,'t','Apa itu simpul?','Elemen daftar.',0,0);
+            INSERT INTO reports VALUES('t','{\"fields\":[{\"label\":\"Isi\",\"text\":\"Contoh\"}],\"filename\":\"\",\"source\":\"\"}');
             UPDATE reminder_options SET class_min=20;").unwrap();
         reminders::sync(&db, reminders::now()).unwrap();
         db
@@ -303,6 +312,11 @@ mod tests {
     #[test]
     fn cadangan_lama_tanpa_riwayat() {
         let mut legacy: Value = serde_json::from_str(&snapshot(&sample()).unwrap()).unwrap();
+        legacy["tables"].as_object_mut().unwrap().remove("reports");
+        legacy["format"] = json!("mas-rudex/2");
+        let v2 = decode(&legacy.to_string()).unwrap();
+        assert!(v2.tables["reports"].is_empty());
+        assert_eq!(v2.tables["study_turns"].len(), 1);
         legacy["format"] = json!("mas-rudex/1");
         legacy["tables"]
             .as_object_mut()

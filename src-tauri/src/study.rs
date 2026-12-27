@@ -104,7 +104,7 @@ pub fn run(db: &Connection, dir: &Path, id: &str, request: Action) -> Result<Vec
                 return Err("Tugas tidak ditemukan. Buka ulang daftar tugas.".into());
             }
             let messages = prompt(&question, &context, &template, &previous, checklist)?;
-            let answer = ai::study(dir, profile, messages)?;
+            let answer = ai::compose(dir, profile, messages, false)?;
             let question = question.trim().to_owned();
             let created_at = reminders::now();
             db.execute("INSERT INTO study_turns(task_id,question,answer,checklist,created_at) VALUES(?1,?2,?3,?4,?5)",

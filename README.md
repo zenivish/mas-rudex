@@ -1,10 +1,23 @@
 # Mas Rudex
 
-Mas Rudex v0.8.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v0.9.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.8.0) · [Pengujian v0.8](docs/uji-v08.md) · [Belajar Rust lewat asisten](docs/belajar-rust-v08.md)
+[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.9.0) · [Pengujian v0.9](docs/uji-v09.md) · [Belajar Rust lewat ruang laporan](docs/belajar-rust-v09.md)
 
-**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. Saat pertama dibuka, v0.8 menambahkan tabel riwayat. Versi lama tidak dapat membuka database yang sudah diperbarui.
+**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. Saat pertama dibuka, v0.9 menambahkan tabel laporan. Versi lama tidak dapat membuka database yang sudah diperbarui.
+
+## Menulis laporan
+
+Di **Tugas**, buka tugas atau draf yang sudah tersimpan, lalu pilih **Laporan**. Setiap tugas memiliki satu laporan lokal. Kamu bisa menulis dan mengekspor tanpa profil AI.
+
+![Ruang laporan untuk praktikum linked list](docs/laporan-v09.png)
+
+1. Mulai dari halaman A4 atau pilih **Pilih DOCX atau PDF**. Coba [template praktikum](docs/template-v09.docx). Nama file dan salinan DOCX disimpan bersama isian. Mengganti template mengganti isi editor. Simpan atau ekspor salinan lama terlebih dahulu.
+2. Pilih bagian dengan daftar atau tombol panah. Pada template bertanda, isi `{{judul}}`, `{{Nama}}`, `{{NIM}}` dan `{{isi}}`. Satu isian bisa dipakai berulang dalam paragraf dan tabel. Huruf besar dan kecil dibedakan. Template tanpa penanda dapat disunting per paragraf teks. PDF hanya menyumbang teks. Untuk laporan A4, awali baris dengan `# ` agar menjadi subjudul tebal di Word.
+3. **Bantuan AI** bersifat opsional. Blok satu kalimat dan klik **Gunakan teks terpilih**, atau kerjakan bagian aktif. Klik **Susun draf** atau **Perbaiki teks**. Periksa instruksi, konteks dan tujuan pengiriman. Hanya **Minta usulan** yang mengirim permintaan penulisan. Sunting jawaban, pilih **Terapkan** atau **Abaikan**, dan periksa sendiri setiap klaim. Gunakan **Urungkan usulan** segera setelah menerapkan jika perlu.
+4. **Baca** menampilkan isian untuk ditinjau. Pilih **Simpan laporan** sebelum menutup editor. **Ekspor DOCX** menyimpan perubahan dan membuat file baru di Unduhan. Buka di Word untuk memeriksa tata letak akhir. Menghapus laporan tidak menghapus tugas. Menghapus tugas juga menghapus laporan.
+
+Gunakan DOCX tepercaya maksimal 4 MiB. Header, footer dan elemen di luar isi utama tidak menyediakan isian. Komentar dan metadata template dapat tetap ada di hasil ekspor. Periksa sebelum membagikan file. [Catatan pengujian](docs/uji-v09.md) memuat batas format dan informasi privasi.
 
 ## Belajar dari tugasmu
 
@@ -72,17 +85,17 @@ Pintasan berlaku di jendela Mas Rudex. Tutup dialog yang terbuka sebelum memakai
 
 ## Cadangan dan pindah laptop
 
-Buka **Data** di sebelah lonceng. Di jendela sempit, tombol ini memakai ikon silinder. Mas Rudex menyalin semua semester, termasuk arsip, mata kuliah, dosen, ruangan, jadwal, tugas beserta checklist, pengingat dan riwayat asisten. Tema tersimpan di perangkat masing-masing.
+Buka **Data** di sebelah lonceng. Di jendela sempit, tombol ini memakai ikon silinder. Mas Rudex menyalin semua semester, termasuk arsip, mata kuliah, dosen, ruangan, jadwal, tugas beserta checklist, pengingat, riwayat asisten, serta laporan dan template DOCX yang disimpan. Tema tersimpan di perangkat masing-masing.
 
 - **Cadangkan** menyimpan satu salinan manual di perangkat ini. **Perbarui** mengganti salinan manual setelah konfirmasi. Untuk memakainya, pilih **Pulihkan**.
 - **Ekspor JSON** menghasilkan file baru di folder Unduhan. Simpan salinan di tempat pribadi di luar laptop. File berisi teks tanpa enkripsi, termasuk kontak dosen, isi catatan, pertanyaan dan jawaban asisten.
-- **Impor JSON** membaca file Mas Rudex dengan format `mas-rudex/2` atau `mas-rudex/1` hingga 32 MiB. Pilih file, periksa waktu pembuatan, semester aktif dan jumlah data, lalu pilih **Batal** atau **Ganti data dan pulihkan**. Untuk pemindahan, pindahkan file ekspor secara manual ke laptop tujuan.
+- **Impor JSON** membaca file Mas Rudex dengan format `mas-rudex/3`, `mas-rudex/2` atau `mas-rudex/1` hingga 32 MiB. Pilih file, periksa waktu pembuatan, semester aktif dan jumlah data, lalu pilih **Batal** atau **Ganti data dan pulihkan**. Untuk pemindahan, pindahkan file ekspor secara manual ke laptop tujuan.
 
 **Pemulihan mengganti seluruh data kuliah di perangkat tujuan.** Perubahan dari dua perangkat tidak digabung. Sebelum menyelesaikan pemulihan, aplikasi menyimpan salinan otomatis dari data lama. Jika salah pilih file, segera buka **Data → Sebelum pemulihan terakhir → Buka salinan**. Salinan otomatis diganti pada pemulihan berikutnya. Jika punya data penting di kedua laptop, ekspor dari keduanya dahulu.
 
 ![Pratinjau pemulihan dengan data contoh](docs/pemulihan-v05.png)
 
-**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.8, termasuk lewat mode pengembangan. Saat pertama dibuka, versi ini memperbarui struktur data secara otomatis. Versi sebelumnya tidak dapat membuka basis data yang sudah diperbarui.
+**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.9, termasuk lewat mode pengembangan. Saat pertama dibuka, versi ini memperbarui struktur data secara otomatis. Versi sebelumnya tidak dapat membuka basis data yang sudah diperbarui.
 
 ## Agenda harian
 
@@ -150,4 +163,4 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 3. Rust memeriksa aturan di [academics.rs](src-tauri/src/academics.rs).
 4. [db.rs](src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
-Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).

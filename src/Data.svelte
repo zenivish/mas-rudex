@@ -4,7 +4,7 @@
 
   let {disabled,dirty,restored}: {disabled:boolean;dirty:boolean;restored:()=>Promise<void>}=$props();
   type Dates={manual:number|null;previous:number|null};
-  type Preview={created:number;active:string|null;semesters:number;courses:number;meetings:number;tasks:number;turns:number};
+  type Preview={created:number;active:string|null;semesters:number;courses:number;meetings:number;tasks:number;turns:number;reports:number};
   const date=(seconds:number)=>new Date(seconds*1000).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const send=<T,>(action:string,args:Record<string,unknown>={})=>invoke<T>('transfer_data',{request:{action,...args}});
   let dialog:HTMLDialogElement;
@@ -104,7 +104,7 @@
     <div class="summary">
       <strong>{preview.active??'Tanpa semester aktif'}</strong>
       <p>{preview.semesters} semester · {preview.courses} mata kuliah</p>
-      <p>{preview.meetings} pertemuan · {preview.tasks} tugas · {preview.turns} tanya jawab AI</p>
+      <p>{preview.meetings} pertemuan · {preview.tasks} tugas · {preview.turns} tanya jawab AI · {preview.reports} laporan</p>
     </div>
     <p><strong>Semua data kuliah di perangkat ini akan diganti.</strong> Data lama disimpan sebagai cadangan otomatis sampai pemulihan berikutnya. Tema tetap sama.</p>
     <div class="actions">
@@ -112,7 +112,7 @@
       <button class="primary" disabled={busy||dirty} onclick={restore}>Ganti data dan pulihkan</button>
     </div>
   {:else}
-    <p>Cadangan mencakup semua semester, jadwal, dosen, ruangan, tugas, checklist, pengingat, dan riwayat asisten.</p>
+    <p>Cadangan mencakup semua semester, jadwal, dosen, ruangan, tugas, checklist, pengingat, riwayat asisten, laporan, dan template DOCX tersimpan.</p>
     {#if dirty}<p class="feedback">Simpan atau batalkan isian semester sebelum memulihkan data. Cadangan hanya memuat data yang sudah disimpan.</p>{/if}
     <section>
       <h3>Di perangkat ini</h3>

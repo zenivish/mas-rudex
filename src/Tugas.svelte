@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { zones, type Semester } from './lib/api/semesters';
+  import Workspace from './Workspace.svelte';
   import Study from './Study.svelte';
   import Campus from './lib/components/Campus.svelte';
 
@@ -26,6 +27,7 @@
   let mounted=true;
   let results=$state<HTMLDivElement>();
   let now = $state(Date.now());
+  let workspace=$state<Workspace>()!;
   let study=$state<Study>()!;
   let modal=$state<HTMLDialogElement>()!;
   let titleInput=$state<HTMLInputElement>()!;
@@ -156,7 +158,7 @@
   }
 
   function remove() {
-    if (form.id && window.confirm('Hapus “'+form.title+'” beserta langkah dan riwayat asistennya?')) {
+    if (form.id && window.confirm('Hapus “'+form.title+'” beserta laporan, langkah dan riwayat asistennya?')) {
       void request({action:'delete',id:form.id},'Tugas dihapus.');
     }
   }
@@ -277,6 +279,7 @@
     {/if}
   </section>
 
+  <Workspace bind:this={workspace} {setup}/>
   <Study bind:this={study} {addSteps} {setup}/>
   <dialog bind:this={modal} aria-labelledby="edit-title" oncancel={e=>{e.preventDefault();close()}}>
     <form onsubmit={submit} oninput={()=>{dirty=true;error=''}}>
@@ -284,6 +287,7 @@
         <h2 id="edit-title">{form.id?'Detail tugas':'Catat tugas'}</h2>
         {#if form.id}
           <button type="button" class="quiet assistant" disabled={busy} onclick={()=>study.open(form,courses.get(form.course_id??'')??'')}>Asisten belajar</button>
+          <button type="button" class="quiet report" disabled={busy} onclick={()=>workspace.open(form,courses.get(form.course_id??'')??'')}>Laporan</button>
         {/if}
         <button type="button" class="link" onclick={close} aria-label="Tutup" disabled={busy}>
           <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg>
@@ -400,7 +404,8 @@
   .actions .primary {flex:1}
   .actions .quiet {flex:1}
   .actions button {min-height:46px}
-  .assistant {margin-left:auto;padding:6px 11px;line-height:1.2}
+  .assistant {margin-left:auto}
+  .assistant,.report {padding:6px 11px;line-height:1.2}
   .actions,.top {flex-shrink:0}
   dialog p {color:var(--soft);font-size:15px;line-height:1.5}
   dialog p.error {color:var(--ink)}
@@ -427,7 +432,11 @@
     .filters:not(.expanded) select {display:none}
     .welcome>div:first-child {padding:20px}
     .add {padding:8px 12px}
-    form>.top {padding:6px 14px;gap:6px}
+    form>.top {padding:6px 14px;gap:6px;flex-wrap:wrap}
+    form>.top:has(.report) .link {order:1}
+    form>.top:has(.report) .assistant {order:2;margin-left:0;max-width:none;flex:1}
+    form>.top .report {order:3;flex:1}
+    form>.top:has(.report) h2 {width:calc(100% - 54px)}
     h2#edit-title {font-size:22px}
     .assistant {font-size:14px;max-width:104px}
     fieldset {padding:10px 14px 16px}

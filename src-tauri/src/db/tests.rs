@@ -511,3 +511,24 @@ fn upgrade_v07_ke_v08_menjaga_tugas() {
     assert_eq!(saved, ("Latihan pointer".into(), true));
     assert!(db.prepare("SELECT * FROM study_turns").is_ok());
 }
+
+#[test]
+fn upgrade_v08_ke_v09_mempertahankan_riwayat() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate(&mut db, &MIGRATIONS[..5]).unwrap();
+    db.execute_batch(
+        "INSERT INTO tasks(id,title,status,created_at,updated_at) VALUES('t','Latihan','draft',0,0);
+         INSERT INTO study_turns VALUES(1,'t','Apa itu node?','Simpul',0,0);",
+    )
+    .unwrap();
+    migrate(&mut db, MIGRATIONS).unwrap();
+    let answer: String = db
+        .query_row(
+            "SELECT answer FROM study_turns WHERE task_id='t'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(answer, "Simpul");
+    assert!(db.prepare("SELECT content FROM reports").is_ok());
+}

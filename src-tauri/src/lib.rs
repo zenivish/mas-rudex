@@ -4,6 +4,7 @@ mod capture;
 mod db;
 mod notifications;
 mod reminders;
+mod report;
 mod schedule;
 mod study;
 mod tasks;
@@ -177,6 +178,23 @@ async fn study_task(
     with_db(app, move |db| study::run(db, &dir, &id, request)).await
 }
 
+#[tauri::command]
+async fn report_task(
+    app: AppHandle,
+    id: String,
+    request: report::Action,
+) -> Result<serde_json::Value, String> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "Folder aplikasi tidak tersedia.")?;
+    let downloads = app.path().download_dir().ok();
+    with_db(app, move |db| {
+        report::run(db, &dir, downloads.as_deref(), &id, request)
+    })
+    .await
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -188,6 +206,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             ai_setup,
             study_task,
+            report_task,
             save_capture,
             transfer_data,
             list_semesters,
