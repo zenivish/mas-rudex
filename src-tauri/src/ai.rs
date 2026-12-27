@@ -49,6 +49,7 @@ pub struct Profile {
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum Action {
     Status,
+    Detect,
     Models {
         profile: Profile,
     },
@@ -115,6 +116,7 @@ fn valid_model(id: &str) -> bool {
 }
 
 enum Job {
+    Detect,
     Models,
     Check,
     Extract(Source),
@@ -166,7 +168,8 @@ impl Profile {
         self.send(if list { Job::Models } else { Job::Check })
     }
     fn send(&self, job: Job) -> Result<Value, String> {
-        let list = matches!(job, Job::Models);
+        let detect = matches!(job, Job::Detect);
+        let list = detect || matches!(job, Job::Models);
         let extracting = matches!(job, Job::Extract(_));
         let report = matches!(job, Job::Report(_));
         let studying = report || matches!(job, Job::Study(_));
@@ -175,7 +178,9 @@ impl Profile {
             .no_proxy()
             .redirect(Policy::none())
             .connect_timeout(Duration::from_secs(6))
-            .timeout(Duration::from_secs(if list {
+            .timeout(Duration::from_secs(if detect {
+                2
+            } else if list {
                 15
             } else if extracting || studying {
                 180
@@ -309,7 +314,7 @@ impl Profile {
                 .collect();
             ids.sort_unstable();
             ids.dedup();
-            if ids.is_empty() {
+            if ids.is_empty() && !detect {
                 return Err(
                     "Belum ada model. Siapkan model chat atau isi ID secara manual.".into(),
                 );
@@ -407,6 +412,23 @@ fn load(path: &Path) -> Result<Profile, String> {
     serde_json::from_slice(&plain).map_err(|_| READ_ERROR.into())
 }
 
+// Hanya minta daftar model di loopback. Profil pengguna tidak dibaca atau diubah.
+fn detect_local(ports: [(Provider, u16); 2]) -> Value {
+    let mut found = json!({});
+    for (provider, port) in ports {
+        let profile = Profile {
+            provider,
+            port: Some(port),
+            model: String::new(),
+            key: String::new(),
+        };
+        if let Ok(models) = profile.send(Job::Detect) {
+            found[port.to_string()] = models;
+        }
+    }
+    found
+}
+
 pub fn run(dir: &Path, action: Action) -> Result<Value, String> {
     let path = dir.join("ai-profile.bin");
     match action {
@@ -415,6 +437,10 @@ pub fn run(dir: &Path, action: Action) -> Result<Value, String> {
         #[cfg(not(target_os = "android"))]
         Action::Status if !path.try_exists().map_err(|_| READ_ERROR)? => Ok(Value::Null),
         Action::Status => Ok(load(&path)?.summary()),
+        Action::Detect => Ok(detect_local([
+            (Provider::Ollama, 11434),
+            (Provider::LmStudio, 1234),
+        ])),
         Action::Models { profile } => profile.request(true),
         Action::Connect { profile } => {
             let summary = profile.request(false)?;
@@ -534,6 +560,36 @@ mod tests {
         run(&dir, Action::Disconnect).unwrap();
         assert!(!path.exists());
         fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn deteksi_membedakan_server_kosong_dan_model_lokal() {
+        use std::{io::Write, net::TcpListener};
+        let endpoints = [Provider::Ollama, Provider::LmStudio].map(|provider| {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            std::thread::spawn(move || {
+                let (mut socket, _) = listener.accept().unwrap();
+                let mut request = String::new();
+                std::io::BufRead::read_line(&mut std::io::BufReader::new(&socket), &mut request)
+                    .unwrap();
+                assert!(request.starts_with("GET /v1/models "));
+                let body = match provider {
+                    Provider::Ollama => r#"{"data":[{"id":"kelas"},{"id":"kelas"}]}"#,
+                    _ => r#"{"data":[]}"#,
+                };
+                write!(
+                    socket,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}",
+                    body.len()
+                )
+                .unwrap();
+            });
+            (provider, port)
+        });
+        let found = detect_local(endpoints);
+        assert_eq!(found[endpoints[0].1.to_string()], json!(["kelas"]));
+        assert_eq!(found[endpoints[1].1.to_string()], json!([]));
     }
 
     #[test]

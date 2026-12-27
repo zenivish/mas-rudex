@@ -28,6 +28,7 @@
   let key=$state('');
   let model=$state('');
   let models=$state.raw<string[]>([]);
+  let detected=$state.raw<Record<number,string[]>>();
   let saved=$state<Summary|null>(null);
   let busy=$state('');
   let error=$state('');
@@ -67,6 +68,7 @@
 
   export function open(){
     clear();
+    detected=undefined;
     cloud=unreadable=false;
     saved=null;
     stage='pick';
@@ -87,11 +89,35 @@
       port=saved.port??undefined;
       model=saved.model;
     }
+    if(port && detected?.[port]?.length){
+      models=detected[port];
+      if(!models.includes(model))model='';
+    }
     void show('setup');
   }
 
   function profile(){
     return {provider:selected,port:cloud?null:port,model:model.trim(),key:cloud?key.trim():''};
+  }
+
+  function providerStatus(id:Provider){
+    const defaultPort=providers[id].port;
+    const ids=defaultPort?detected?.[defaultPort]:undefined;
+    if(ids)return ids.length?ids.length+' model':'Tanpa model';
+    if(id===saved?.provider)return 'Tersimpan';
+    if(!defaultPort)return '';
+    return detected?'Tak terdeteksi':'Port '+defaultPort;
+  }
+
+  function detect(){
+    void perform('Mencari AI di perangkat ini…',async()=>{
+      detected=await send<Record<number,string[]>>('detect');
+      const found=Object.values(detected);
+      notice=found.some(ids=>ids.length)
+        ?'Pilih penyedia untuk melihat model yang tersedia.'
+        :found.length?'Server aktif. Siapkan model chat lalu periksa lagi.'
+        :'Belum terdeteksi. Jalankan server lokal atau pilih penyedia untuk mengisi port sendiri.';
+    });
   }
 
   function discover(){
@@ -152,19 +178,22 @@
   {:else if stage==='pick'}
     <p>{saved?'Profil lama tetap dipakai sampai koneksi baru berhasil.':'AI opsional. Pencatatan manual tetap bisa dipakai tanpa menghubungkan penyedia.'}</p>
     <div class="switch" role="group" aria-label="Lokasi AI">
-      <button class="quiet" aria-pressed={!cloud} onclick={()=>cloud=false}>
+      <button class="quiet" aria-pressed={!cloud} disabled={!!busy} onclick={()=>{cloud=false;notice=error=''}}>
         <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 21h10M12 17v4"/></svg>Lokal
       </button>
-      <button class="quiet" aria-pressed={cloud} onclick={()=>cloud=true}>
+      <button class="quiet" aria-pressed={cloud} disabled={!!busy} onclick={()=>{cloud=true;notice=error=''}}>
         <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M6 19a5 5 0 0 1-.6-10A7 7 0 0 1 19 11a4 4 0 0 1-1 8Z"/></svg>Cloud
       </button>
     </div>
-    <p>{cloud?'Perlu internet dan kunci API pribadi. Kuota dan biaya mengikuti penyedia.':'Jalankan server di perangkat ini. Pilih model yang sudah diunduh untuk penggunaan offline.'}</p>
+    <p>{cloud?'Perlu internet dan kunci API pribadi. Kuota dan biaya mengikuti penyedia.':'Periksa port 11434 dan 1234 di perangkat ini. Mas Rudex hanya meminta daftar model.'}</p>
+    {#if !cloud}
+      <button class="quiet detect" disabled={!!busy} onclick={detect}>{detected?'Periksa lagi':'Deteksi AI lokal'}</button>
+    {/if}
     <div class="choices">
       {#each list.filter(id=>cloud===(providers[id].port===null)) as id}
-        <button class="quiet provider" onclick={()=>choose(id)} aria-label={providers[id].name}>
+        <button class="quiet provider" aria-label={providers[id].name} aria-describedby={'ai-state-'+id} disabled={!!busy} onclick={()=>choose(id)}>
           <strong>{providers[id].name}</strong>
-          {#if id===saved?.provider}<span>Tersimpan</span>{:else if !cloud}<span>Port {providers[id].port}</span>{/if}
+          <span id={'ai-state-'+id}>{providerStatus(id)}</span>
           <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
         </button>
       {/each}
@@ -254,6 +283,7 @@
   .switch {margin-top:20px;gap:4px;padding:4px;background:var(--panel);border-radius:12px}
   .switch button {flex:1;justify-content:center;gap:8px;border-color:transparent}
   .switch button[aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
+  .detect {width:100%;margin-top:12px}
   .choices {margin-top:14px;border-top:1px solid var(--line)}
   button.provider {width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:14px 6px;min-height:56px}
   .provider strong {font-size:17px;font-weight:600;margin-right:auto}
