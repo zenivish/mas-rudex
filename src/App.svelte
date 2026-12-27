@@ -18,7 +18,7 @@
   import type { Board, Proposal } from './lib/api/tasks';
   import { pages, type Page } from './lib/api/academics';
 
-  type Screen = Page | 'Semester' | 'Tugas' | 'Hari ini' | 'Kalender';
+  type Screen = Page | 'Semester' | 'Tugas' | 'Hari ini' | 'Kalender' | 'Agen akademik';
   let page = $state<Screen>('Hari ini');
   let guideHidden=$state(false);
   let calendarDay = $state('');
@@ -29,10 +29,12 @@
   let panel=$state<Data>()!;
   let capture=$state<Capture>()!;
   let ai=$state<Ai>()!;
-  let agent=$state<Agent>()!;
+  let agent=$state<Agent>();
+  let turns=$state<{question:string;answer:string}[]>([]);
   let removal=$state<Remove>()!;
   let proposal=$state<Proposal>();
   async function removed(){
+    turns=[];
     calendarDay='';
     guideHidden=false;
     messages=[];
@@ -46,6 +48,7 @@
   }
   let tasks=$state<Tugas>()!;
   async function restored(){
+    turns=[];
     messages=[];
     missed=0;
     calendarDay='';
@@ -89,8 +92,8 @@
   const range = (item: Semester) => dateText(item.starts_on) + ' – ' + dateText(item.ends_on);
   let items = $state<Semester[]>([]);
   let active = $derived(items.find(item => item.state === 'active'));
-  const primary = ['Hari ini','Tugas','Kalender'] as const;
-  const icons = {'Hari ini':Calendar,Tugas:SquareCheck,Kalender:CalendarDays,Jadwal:CalendarClock,'Mata kuliah':BookOpen,Dosen:Users,Ruangan:DoorClosed,Semester:Layers};
+  const primary = ['Hari ini','Tugas','Kalender','Agen akademik'] as const;
+  const icons = {'Agen akademik':MessageCircle,'Hari ini':Calendar,Tugas:SquareCheck,Kalender:CalendarDays,Jadwal:CalendarClock,'Mata kuliah':BookOpen,Dosen:Users,Ruangan:DoorClosed,Semester:Layers};
   let academic = $derived<Screen[]>(active?[...pages,'Semester']:['Semester']);
   let collapsed = $state(false);
   let theme = $state<Tema>()!;
@@ -115,7 +118,6 @@
     {label:'Data dan cadangan',icon:HardDrive,run:()=>panel.open()}
   ];
   const create=[
-    {label:'Agen akademik',icon:MessageCircle,run:()=>agent.open()},
     {label:'Catat tugas',icon:Plus,run:()=>openTask('new')},
     {label:'Dibantu AI',icon:ScanText,run:()=>capture.open()}
   ];
@@ -172,7 +174,7 @@
     loading = true;
     error = '';
     try {
-      if (!desktop) throw 'Buka aplikasi Mas Rudex di Windows untuk mengakses data lokal.';
+      if (!desktop) throw 'Buka aplikasi Mas Rudex untuk mengakses data lokal.';
       items = await fetchAll();
 
       ready = true;
@@ -223,6 +225,7 @@
     try {
       const expected=await invoke<number>('unfinished',{id:item.id});
       if (!window.confirm('Arsipkan '+item.label+'? Ada '+expected+' tugas yang belum dikumpulkan. Agenda dan pengingat semester ini akan berhenti. Kamu bisa mengaktifkannya lagi.')) return;
+      turns=[];
       items=await invoke<Semester[]>('archive_semester',{id:item.id,expected});
       notice=item.label+' masuk arsip.';
     } catch(e) {error=message(e);}
@@ -235,6 +238,7 @@
     busy = true;
     try {
       items = await activate(item.id);
+      turns=[];
       notice = item.label + ' sekarang aktif.';
     } catch (e) { error = message(e); }
     finally { busy = false; }
@@ -247,7 +251,7 @@
 {/snippet}
 {#snippet link(item:Screen,Icon:typeof Search)}
   <button disabled={busy} aria-current={page===item?'page':undefined} aria-label={item} title={item} onclick={()=>visit(item)}>
-    <Icon size={21}/><span>{item}</span>
+    <Icon size={21}/><span>{item==='Agen akademik'?'Agen AI':item}</span>
   </button>
 {/snippet}
 
@@ -276,7 +280,6 @@
     {#if ready}
       <button class="plain semester" disabled={busy} onclick={()=>visit('Semester')}><GraduationCap/><span>{active?.label??'Semester'}</span><ChevronDown size={17}/></button>
       <div class="tools">
-        <button class="plain scan" onclick={()=>agent.open()}><MessageCircle size={19}/>Agen akademik</button>
         <button class="plain scan" onclick={()=>capture.open()} title="Catat dari teks, gambar, atau PDF"><ScanText size={19}/>Dibantu AI</button>
         <Pengingat bind:missed bind:messages/>
         <button class="add" aria-keyshortcuts="Control+n" disabled={busy} onclick={()=>openTask('new')} title="Catat tugas (Ctrl + N)"><Plus size={20}/>Catat tugas</button>
@@ -289,9 +292,8 @@
       {#each primary as item}{@render link(item,icons[item])}{/each}
       <button aria-current={academic.includes(page)?'page':undefined} onclick={()=>show('Menu')}><Menu size={21}/>Menu</button>
     </nav>
-    <Agent bind:this={agent} semester={active} setup={()=>ai.open()} {review} {openTask}/>
     <Remove bind:this={removal}/>
-    <Ai bind:this={ai}/><Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/>
+    <Ai bind:this={ai} changed={()=>agent?.refreshProfile()}/><Data bind:this={panel} disabled={busy||loading} {dirty} {restored}/>
   {/if}
   <Tema bind:this={theme}/>
   <dialog bind:this={picker} aria-label={mode}>
@@ -328,6 +330,8 @@
       <div class="missed" role="status"><span>{missed} pengingat terlewat saat aplikasi tidak aktif.</span><button class="quiet" onclick={()=>missed=0}>Tutup</button></div>
     {/if}
     <Agenda capture={()=>capture.open()} hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} {openTask}/>
+  {:else if page==='Agen akademik'}
+    <Agent bind:this={agent} bind:turns semester={active} setup={()=>ai.open()} {review} {openTask}/>
   {:else if page==='Tugas'}
     <Tugas setup={()=>ai.open()} bind:this={tasks} semester={active} {navigate} courseId={courseForTask} openId={taskId} {proposal}/>
   {:else if active && page !== 'Semester'}
@@ -398,6 +402,7 @@
 </main>
 </div>
 <style>
+  .shell:has(:global(.chat)) main.wrap {padding-block:0}
   .shell {--rail:clamp(220px,20vw,272px);padding-left:var(--rail)}
   .collapsed {--rail:74px}
   aside {position:fixed;inset:0 auto 0 0;width:var(--rail);background:color-mix(in srgb,var(--bg),black 2%);border-right:1px solid var(--line);padding:0 13px 12px;overflow:auto;display:flex;flex-direction:column}
@@ -446,9 +451,9 @@
     aside,.semester,.scan,.add {display:none}
     header .brand,.mobile-add {display:flex}
     .mobile-add {padding:0;width:44px;min-height:44px}
-    header {min-height:66px}
-    nav.bottom {position:fixed;display:grid;grid-template-columns:repeat(4,1fr);bottom:0;left:0;background:var(--bg);z-index:5;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom));gap:2px}
-    nav.bottom button {font-size:13px;flex-direction:column;gap:4px;padding:5px 0;background:none}
+    header {min-height:66px;padding-top:env(safe-area-inset-top)}
+    nav.bottom {position:fixed;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));bottom:0;left:0;background:var(--bg);z-index:5;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom));gap:2px}
+    nav.bottom button {font-size:clamp(11px,3.1vw,13px);min-width:0;flex-direction:column;gap:4px;padding:5px 0;background:none}
     .bottom button[aria-current] {color:var(--highlight)}
   }
 </style>

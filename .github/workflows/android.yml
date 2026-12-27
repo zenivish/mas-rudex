@@ -43,8 +43,10 @@ jobs:
         run: |
           npm run tauri -- android init --ci --skip-targets-install
           npm run tauri -- icon src-tauri/icons/icon.png
-          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' src-tauri/gen/android/app/src/main/AndroidManifest.xml
-          cat src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          manifest=src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' "$manifest"
+          grep -q 'android:allowBackup="false"' "$manifest" || sed -i 's/<application/<application android:allowBackup="false"/' "$manifest"
+          cat "$manifest"
       - name: Build release
         run: |
           npm run tauri -- android build --apk --ci --target aarch64 --target armv7

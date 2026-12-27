@@ -1,4 +1,6 @@
 <script lang="ts">
+  let {changed}:{changed:()=>void}=$props();
+  import {android} from './lib/device';
   import { tick } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
 
@@ -115,7 +117,7 @@
       saved=result;
       clear();
       await show('saved');
-      notice=retest?'Model merespons. Koneksi berhasil diuji.':'Model merespons. Profil AI sudah tersimpan.';
+      notice=retest?'Model merespons. Koneksi berhasil diuji.':android?'Model terhubung untuk sesi ini.':'Model merespons. Profil AI sudah tersimpan.';
     });
   }
 
@@ -131,7 +133,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="ai-title" oncancel={e=>{if(busy)e.preventDefault()}} onclose={clear}>
+<dialog bind:this={dialog} aria-labelledby="ai-title" oncancel={e=>{if(busy)e.preventDefault()}} onclose={()=>{clear();changed()}}>
   <div class="top">
     <span class="meta">{stage==='saved'||stage==='remove'?'Pengaturan AI':'Langkah '+step+' dari 3'}</span>
     <button class="quiet close" aria-label="Tutup" disabled={!!busy} onclick={()=>dialog.close()}>
@@ -157,7 +159,7 @@
         <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M6 19a5 5 0 0 1-.6-10A7 7 0 0 1 19 11a4 4 0 0 1-1 8Z"/></svg>Cloud
       </button>
     </div>
-    <p>{cloud?'Perlu internet dan kunci API pribadi. Kuota dan biaya mengikuti penyedia.':'Jalankan server di laptop ini. Pilih model yang sudah diunduh untuk penggunaan offline.'}</p>
+    <p>{cloud?'Perlu internet dan kunci API pribadi. Kuota dan biaya mengikuti penyedia.':'Jalankan server di perangkat ini. Pilih model yang sudah diunduh untuk penggunaan offline.'}</p>
     <div class="choices">
       {#each list.filter(id=>cloud===(providers[id].port===null)) as id}
         <button class="quiet provider" onclick={()=>choose(id)} aria-label={providers[id].name}>
@@ -199,7 +201,7 @@
           </label>
           <button class="quiet" type="button" disabled={!ready} onclick={discover}>Ambil daftar model</button>
         {/if}
-        {#if !models.length}<p>{cloud?'Daftar diambil langsung dari '+config.name+' dengan kunci API milikmu.':'Alamat server di laptop ini menggunakan 127.0.0.1.'}</p>{/if}
+        {#if !models.length}<p>{cloud?'Daftar diambil langsung dari '+config.name+' dengan kunci API milikmu.':'Alamat server di perangkat ini menggunakan 127.0.0.1.'}</p>{/if}
         <div class="actions">
           <button class="quiet" type="button" onclick={()=>{clear();show('pick')}}>Kembali</button>
           <button class="primary" disabled={!ready || !model.trim()}>Lanjut</button>
@@ -214,7 +216,7 @@
     </div>
     <p>Uji koneksi mengirim pesan “Balas OK.” tanpa data kuliah. {localPort?'Server lokal dapat meneruskan pesan jika kamu memilih model cloud.':'Pengujian bisa memakai kuota atau menimbulkan biaya.'}</p>
     {#if stage==='review'}
-      <p>Setelah model menjawab, Windows melindungi profil {cloud?'dan kunci API ':''}di akun ini. Profil tidak ikut dalam ekspor.</p>
+      {#if android}<p>Profil dan kunci hanya disimpan di memori sampai proses aplikasi berhenti.</p>{:else}<p>Setelah model menjawab, Windows melindungi profil {cloud?'dan kunci API ':''}di akun ini. Profil tidak ikut dalam ekspor.</p>{/if}
       <div class="actions">
         <button class="quiet" disabled={!!busy} onclick={()=>show('setup')}>Kembali</button>
         <button class="primary" disabled={!!busy} onclick={()=>connect()}>Uji dan simpan</button>

@@ -1,4 +1,4 @@
-#[cfg(not(target_os="android"))]
+#[cfg(not(target_os = "android"))]
 use crate::transfer::write_file;
 use reqwest::{blocking::Client, redirect::Policy};
 use serde::{Deserialize, Serialize};
@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use std::{fs, io::Read, path::Path, time::Duration};
 
 const READ_ERROR: &str = "Profil AI tidak bisa dibuka. Hapus profil ini lalu atur ulang.";
-#[cfg(not(target_os="android"))]
+#[cfg(not(target_os = "android"))]
 const SAVE_ERROR: &str =
     "Profil AI belum tersimpan. Periksa akses akun Windows dan ruang penyimpanan.";
 const RESPONSE_ERROR: &str = "Jawaban provider tidak sesuai. Pastikan model mendukung chat.";
@@ -371,35 +371,36 @@ fn protect(input: &[u8], seal: bool) -> windows::core::Result<Vec<u8>> {
     Ok(bytes.to_vec())
 }
 
-#[cfg(not(any(windows,target_os="android")))]
+#[cfg(not(any(windows, target_os = "android")))]
 fn protect(_: &[u8], _: bool) -> Result<Vec<u8>, ()> {
     Err(())
 }
 
 // Android menyimpan kunci hanya di memori proses. Jangan menulis profil tanpa enkripsi.
-#[cfg(target_os="android")]
+#[cfg(target_os = "android")]
 static SESSION: std::sync::Mutex<Option<Vec<u8>>> = std::sync::Mutex::new(None);
 
-#[cfg(target_os="android")]
-fn save(_: &Path, profile:&Profile)->Result<(),String>{
-    *SESSION.lock().map_err(|_|READ_ERROR)?=Some(serde_json::to_vec(profile).map_err(|_|READ_ERROR)?);
+#[cfg(target_os = "android")]
+fn save(_: &Path, profile: &Profile) -> Result<(), String> {
+    *SESSION.lock().map_err(|_| READ_ERROR)? =
+        Some(serde_json::to_vec(profile).map_err(|_| READ_ERROR)?);
     Ok(())
 }
 
-#[cfg(target_os="android")]
-fn load(_: &Path)->Result<Profile,String>{
-    let bytes=SESSION.lock().map_err(|_|READ_ERROR)?;
-    serde_json::from_slice(bytes.as_deref().ok_or(READ_ERROR)?).map_err(|_|READ_ERROR.into())
+#[cfg(target_os = "android")]
+fn load(_: &Path) -> Result<Profile, String> {
+    let bytes = SESSION.lock().map_err(|_| READ_ERROR)?;
+    serde_json::from_slice(bytes.as_deref().ok_or(READ_ERROR)?).map_err(|_| READ_ERROR.into())
 }
 
-#[cfg(not(target_os="android"))]
+#[cfg(not(target_os = "android"))]
 fn save(path: &Path, profile: &Profile) -> Result<(), String> {
     let json = serde_json::to_vec(profile).map_err(|_| SAVE_ERROR)?;
     let encrypted = protect(&json, true).map_err(|_| SAVE_ERROR)?;
     write_file(path, &encrypted).map_err(|_| SAVE_ERROR.into())
 }
 
-#[cfg(not(target_os="android"))]
+#[cfg(not(target_os = "android"))]
 fn load(path: &Path) -> Result<Profile, String> {
     let bytes = fs::read(path).map_err(|_| READ_ERROR)?;
     let plain = protect(&bytes, false).map_err(|_| READ_ERROR)?;
@@ -409,9 +410,9 @@ fn load(path: &Path) -> Result<Profile, String> {
 pub fn run(dir: &Path, action: Action) -> Result<Value, String> {
     let path = dir.join("ai-profile.bin");
     match action {
-        #[cfg(target_os="android")]
-        Action::Status if SESSION.lock().map_err(|_|READ_ERROR)?.is_none()=>Ok(Value::Null),
-        #[cfg(not(target_os="android"))]
+        #[cfg(target_os = "android")]
+        Action::Status if SESSION.lock().map_err(|_| READ_ERROR)?.is_none() => Ok(Value::Null),
+        #[cfg(not(target_os = "android"))]
         Action::Status if !path.try_exists().map_err(|_| READ_ERROR)? => Ok(Value::Null),
         Action::Status => Ok(load(&path)?.summary()),
         Action::Models { profile } => profile.request(true),
@@ -438,9 +439,11 @@ pub fn run(dir: &Path, action: Action) -> Result<Value, String> {
         Action::Extract { source } => load(&path)?.send(Job::Extract(source)),
         Action::Check => load(&path)?.request(false),
         Action::Disconnect => {
-            #[cfg(target_os="android")]
-            { *SESSION.lock().map_err(|_|READ_ERROR)?=None; }
-            #[cfg(not(target_os="android"))]
+            #[cfg(target_os = "android")]
+            {
+                *SESSION.lock().map_err(|_| READ_ERROR)? = None;
+            }
+            #[cfg(not(target_os = "android"))]
             match fs::remove_file(path) {
                 Ok(()) => (),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),

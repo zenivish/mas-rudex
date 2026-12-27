@@ -206,9 +206,12 @@
 </dialog>
 
 <style>
-  dialog {width:min(680px,96vw);padding:0;overflow:hidden;overflow-wrap:anywhere}
+  dialog {width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;overflow-wrap:anywhere}
   dialog[open] {display:flex;flex-direction:column}
-  .bar,.body,footer {padding:18px 24px}
+  .bar,.body,footer {padding:18px max(24px,calc((100% - 760px)/2))}
+  .body {flex:1}
+  .question {width:fit-content;max-width:90%;margin-left:auto!important;padding:12px 16px;border-radius:15px;background:var(--panel);color:var(--ink)}
+  article>small:first-child {display:block;text-align:right}
   .bar,.history,.options,.send,.presets,.toggle {display:flex;align-items:center;gap:10px}
   .bar,.history,.send {justify-content:space-between}
   .bar,article {border-bottom:1px solid var(--line)}

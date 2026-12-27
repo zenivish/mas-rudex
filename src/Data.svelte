@@ -3,6 +3,17 @@
   import { invoke } from '@tauri-apps/api/core';
 
   let {disabled,dirty,restored}: {disabled:boolean;dirty:boolean;restored:()=>Promise<void>}=$props();
+  import Sync from './Sync.svelte';
+  import {android} from './lib/device';
+  let sync=$state(false);
+  async function receive(content:string){
+    preview=await send<Preview>('preview',{text:content});
+    source='Sinkronisasi Wi-Fi';
+    text=content;
+    sync=false;
+    await tick();
+    back?.focus();
+  }
   type Dates={manual:number|null;previous:number|null;deleted:number|null};
   type Preview={created:number;active:string|null;semesters:number;courses:number;meetings:number;tasks:number;turns:number;reports:number};
   const date=(seconds:number)=>new Date(seconds*1000).toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -62,6 +73,7 @@
   }
 
   function reset(){
+    sync=false;
     text=source=error=notice='';
     preview=undefined;
   }
@@ -86,15 +98,17 @@
 
 <dialog bind:this={dialog} aria-labelledby="data-title" oncancel={e=>{if(busy)e.preventDefault()}} onclose={reset}>
   <div class="head">
-    <h2 id="data-title">{preview?'Periksa cadangan':'Data kuliah'}</h2>
+    <h2 id="data-title">{sync?'Sinkronisasi Wi-Fi':preview?'Periksa cadangan':'Data kuliah'}</h2>
     <button class="quiet close" aria-label="Tutup" disabled={busy} onclick={()=>dialog.close()}>
       <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg>
     </button>
   </div>
   {#if error}<p class="feedback error" role="alert" tabindex="-1">{error}</p>
   {:else if notice}<p class="feedback" role="status" tabindex="-1">{notice}</p>
-  {:else if busy}<p class="feedback" role="status">Memproses data…</p>{/if}
-  {#if preview}
+  {:else if busy && !sync}<p class="feedback" role="status">Memproses data…</p>{/if}
+  {#if sync}
+    <Sync bind:busy {receive} back={()=>sync=false}/>
+  {:else if preview}
     <p class="source">{source} · {date(preview.created)}</p>
     <div class="summary">
       <strong>{preview.active??'Tanpa semester aktif'}</strong>
@@ -107,6 +121,7 @@
       <button class="primary" disabled={busy||dirty} onclick={restore}>Ganti data dan pulihkan</button>
     </div>
   {:else}
+    <button class="wifi" disabled={busy||dirty} onclick={()=>{sync=true;notice=error='';dialog.scrollTop=0}}>Sinkronisasi Wi-Fi</button>
     <p>Cadangan mencakup semua semester, jadwal, dosen, ruangan, tugas, checklist, pengingat, riwayat asisten, laporan, dan template DOCX tersimpan.</p>
     {#if dirty}<p class="feedback">Simpan atau batalkan isian semester sebelum memulihkan data. Cadangan hanya memuat data yang sudah disimpan.</p>{/if}
     <section>
@@ -132,8 +147,8 @@
       {/if}
     </section>
     <section>
-      <h3>Pindah perangkat</h3>
-      <p>Ekspor menyimpan file JSON di folder Unduhan. File ini tidak terenkripsi. Simpan di tempat pribadi.</p>
+      <h3>File cadangan</h3>
+      {#if android}<p>Pilih lokasi pribadi untuk menyimpan JSON. File cadangan tidak terenkripsi.</p>{:else}<p>Ekspor menyimpan file JSON di folder Unduhan. File ini tidak terenkripsi. Simpan di tempat pribadi.</p>{/if}
       <div class="buttons">
         <button class="quiet" disabled={busy} onclick={()=>save(false)}>Ekspor JSON</button>
         <button class="quiet" disabled={busy||dirty} onclick={()=>picker.click()}>Impor JSON</button>
@@ -152,6 +167,7 @@
 </dialog>
 
 <style>
+  .wifi {width:100%;margin-top:14px}
   .head,.line,.buttons {display:flex;align-items:center;gap:8px}
   .head,.line {justify-content:space-between}
   .close {min-width:44px;display:grid;place-items:center;padding:0;border-color:transparent}

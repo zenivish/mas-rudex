@@ -2,6 +2,7 @@ mod academics;
 mod ai;
 mod capture;
 mod db;
+mod lan;
 mod notifications;
 mod reminders;
 mod report;
@@ -125,6 +126,42 @@ async fn test_notification() -> bool {
 }
 
 #[tauri::command]
+async fn local_sync(app: AppHandle, request: lan::Action) -> Result<serde_json::Value, String> {
+    let handle = app.clone();
+    with_db(app, move |db| {
+        handle.state::<lan::Service>().run(db, request)
+    })
+    .await
+}
+
+#[cfg(target_os = "android")]
+fn save_document(
+    app: &AppHandle,
+    name: &str,
+    extension: &str,
+    bytes: &[u8],
+) -> Result<serde_json::Value, String> {
+    use std::io::Write;
+    use tauri_plugin_dialog::DialogExt;
+    use tauri_plugin_fs::{FsExt, OpenOptions};
+    let file_name = format!("{}-{}.{}", name, reminders::now(), extension);
+    let target = app
+        .dialog()
+        .file()
+        .set_file_name(&file_name)
+        .add_filter(extension, &[extension])
+        .blocking_save_file()
+        .ok_or("Penyimpanan dibatalkan.")?;
+    let mut options = OpenOptions::new();
+    options.write(true).truncate(true);
+    app.fs()
+        .open(target, options)
+        .and_then(|mut file| file.write_all(bytes))
+        .map_err(|_| "Dokumen belum bisa ditulis ke lokasi pilihan.")?;
+    Ok(serde_json::Value::String(file_name))
+}
+
+#[tauri::command]
 async fn transfer_data(
     app: AppHandle,
     request: transfer::Action,
@@ -133,6 +170,17 @@ async fn transfer_data(
         .path()
         .app_local_data_dir()
         .map_err(|_| "Folder data tidak tersedia.")?;
+    #[cfg(target_os = "android")]
+    if matches!(request, transfer::Action::Export) {
+        let handle = app.clone();
+        return with_db(app, move |db| {
+            let tx = db.transaction().map_err(db::db_error)?;
+            let data = transfer::snapshot(&tx)?;
+            tx.commit().map_err(db::db_error)?;
+            save_document(&handle, "Mas-Rudex", "json", data.as_bytes())
+        })
+        .await;
+    }
     let downloads = app.path().download_dir().ok();
     with_db(app, move |db| {
         transfer::run(db, &dir, downloads.as_deref(), request)
@@ -188,8 +236,14 @@ async fn report_task(
         .path()
         .app_local_data_dir()
         .map_err(|_| "Folder aplikasi tidak tersedia.")?;
+    #[cfg(target_os = "android")]
+    let handle = app.clone();
     let downloads = app.path().download_dir().ok();
     with_db(app, move |db| {
+        #[cfg(target_os = "android")]
+        if let report::Action::Export { ref data } = request {
+            return save_document(&handle, "Laporan", "docx", &report::docx_bytes(data)?);
+        }
         report::run(db, &dir, downloads.as_deref(), &id, request)
     })
     .await
@@ -197,10 +251,14 @@ async fn report_task(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder=tauri::Builder::default();
-    #[cfg(target_os="android")]
-    let builder=builder.plugin(tauri_plugin_barcode_scanner::init());
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "android")]
+    let builder = builder
+        .plugin(tauri_plugin_barcode_scanner::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init());
     builder
+        .manage(lan::Service::default())
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -213,6 +271,7 @@ pub fn run() {
             report_task,
             save_capture,
             transfer_data,
+            local_sync,
             list_semesters,
             unfinished,
             archive_semester,

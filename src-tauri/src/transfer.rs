@@ -47,7 +47,7 @@ struct CopyData {
     tables: BTreeMap<String, Vec<BTreeMap<String, Value>>>,
 }
 
-fn snapshot(db: &Connection) -> Result<String, String> {
+pub(crate) fn snapshot(db: &Connection) -> Result<String, String> {
     let mut tables = BTreeMap::new();
     for name in TABLES {
         let mut stmt = db
