@@ -1,21 +1,39 @@
 # Mas Rudex
 
-Mas Rudex v0.11.0 untuk Windows x64 menyimpan data kuliah di laptop tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v0.12.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh untuk Windows x64](https://github.com/zenivish/mas-rudex/releases/tag/v0.11.0) · [Uji v0.11](docs/uji-v011.md) · [Belajar Rust lewat Smart Priority](docs/belajar-rust-v011.md)
+[Unduh APK atau aplikasi Windows](https://github.com/zenivish/mas-rudex/releases/tag/v0.12.0) · [Hasil uji](docs/uji-v012.md) · [Belajar Rust lewat sinkronisasi](docs/belajar-rust-v012.md)
 
-**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. Saat pertama dibuka, v0.11 menambahkan estimasi ke database. Versi lama tidak bisa membuka database yang sudah diperbarui.
+**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.12 memakai skema yang sama dengan v0.11. Jika kamu masih memakai v0.10 atau lebih lama, ekspor data sebelum membuka v0.12.
+
+## Sinkronisasi lokal lewat Wi-Fi
+
+Mas Rudex bisa menyalin data dari laptop ke HP atau sebaliknya tanpa akun dan tanpa server internet. Pilih **satu sumber** setiap kali menyinkronkan. Kalau dua perangkat sama-sama diubah, ekspor keduanya lebih dulu. Data tidak digabung otomatis.
+
+1. Hubungkan kedua perangkat ke Wi-Fi pribadi yang sama. Buka **Pengaturan → Data dan cadangan → Sinkronisasi Wi-Fi** di Windows dan **Menu → Data dan cadangan → Sinkronisasi Wi-Fi** di HP.
+2. Pilih **Kirim** pada perangkat dengan data terbaru dan **Terima** pada perangkat tujuan. Laptop selalu menampilkan QR, termasuk saat menerima dari HP.
+3. Pilih alamat IPv4 Wi-Fi laptop, lalu buat QR. Pindai lewat aplikasi di HP dalam dua menit. Jika kamera tidak tersedia, pilih **Lihat kode untuk disalin** di laptop dan **Masukkan kode manual** di HP. Jaga kerahasiaan QR dan kodenya. Pindai hanya dari perangkat sendiri.
+4. Periksa alamat di HP. Tekan **Kirim salinan** atau **Terima salinan**. Biarkan aplikasi terbuka sampai selesai.
+5. Di penerima, periksa ringkasan lalu pilih **Ganti data dan pulihkan**. Tombol ini mengganti **seluruh data akademik**. Batal mempertahankan data lama. Untuk mengembalikan keadaan sebelumnya, buka **Data dan cadangan → Sebelum pemulihan terakhir**.
+
+Salinan maksimal 32 MiB dan mencakup seluruh semester, kontak dosen, kelas, tugas, pengingat, riwayat belajar per tugas, laporan dan template. Profil AI, kunci, tema dan chat agen umum tetap di perangkat asal. Aplikasi membuka koneksi sementara hanya saat diminta. Jika gagal, periksa izin jaringan, alamat laptop dan apakah Wi-Fi mengizinkan komunikasi antarperangkat. Jangan buka port router ke internet.
+
+**Android.** Gunakan APK rilis dari repositori ini. Izin kamera dipakai untuk membaca QR. Profil AI Android berada di memori selama proses aplikasi berjalan. Setelah proses berhenti, sambungkan lagi bila perlu. Model lokal di 127.0.0.1 harus berjalan di HP itu sendiri. Pengingat tampil di dalam aplikasi. Gunakan pemilih file Android saat mengekspor laporan dan cadangan.
+
+[Catatan build Android dan pengujian](docs/uji-v012.md)
 
 ## Agen akademik
 
-Klik **Agen akademik** di atas atau buka **Menu** di jendela sempit. Tiga saran tugas teratas dihitung di perangkat. Untuk bertanya tentang jadwal, meminta rencana belajar atau mengusulkan perubahan, hubungkan penyedia AI pilihanmu.
+Pilih **Agen AI** di navigasi samping atau bawah. Percakapan memakai satu halaman penuh. Tekan Enter untuk mengirim dan Shift + Enter untuk baris baru di laptop. Tiga saran tugas teratas dihitung di perangkat. Untuk bertanya tentang jadwal, meminta rencana belajar atau mengusulkan perubahan, hubungkan penyedia AI pilihanmu.
 
 1. Tulis pertanyaan, misalnya “Besok aku kuliah di mana?” atau “Jadwalkan ulang tenggat laporan linked list ke Jumat pukul 18.00”.
 2. Buka **Data yang dikirim**. Nama mata kuliah, rentang semester dan waktu kampus selalu disertakan. Tugas aktif dan jadwal tujuh hari bisa dimatikan. Untuk mencari tugas berdasarkan pengajar, centang **Nama dosen**. Agen tidak menyertakan kontak, isi laporan atau riwayat asisten dalam ringkasan.
-3. Periksa tujuan, lalu klik **Kirim ke agen**. Setiap pertanyaan berdiri sendiri. Periksa kembali jawaban AI, terutama tanggal dan jam.
+3. Periksa tujuan, lalu klik **Kirim ke agen**. Secara bawaan, setiap pertanyaan berdiri sendiri. Aktifkan **Tanya jawab terakhir** untuk menyertakan pertanyaan sebelumnya dan maksimal 1.500 karakter jawabannya. Halaman menampilkan hingga 40 giliran percakapan selama sesi. **Percakapan baru** mengosongkannya. Periksa kembali jawaban AI, terutama tanggal dan jam.
 4. Agen dapat mengusulkan satu tugas baru atau perubahan satu tenggat. Pilih **Abaikan** atau **Periksa isian**. Perubahan berlaku setelah kamu menyimpan formulir tugas.
 
-![Contoh jawaban dengan penyedia simulasi](docs/agen-v011.png)
+![Percakapan di laptop dengan penyedia simulasi](docs/chat-v012.png)
+
+[Tampilan layar sempit](docs/hp-v012.png)
 
 ## Estimasi dan Smart Priority
 
@@ -89,10 +107,10 @@ Di **Hari ini**, **Kalender**, atau **Tugas**, pilih **Dibantu AI**. Coba jadwal
 
 Profil AI awal kosong. Kamu bisa mencatat secara manual tanpa penyedia. Jika ingin memakai AI, hubungkan satu profil di perangkat.
 
-![Memilih penyedia lokal di wizard AI](docs/ai-v06.png)
+![Contoh deteksi dua layanan lokal](docs/lokal-v012.png)
 
-1. Buka **Pengaturan → Pengaturan AI**. Pilih **Lokal** atau **Cloud** lalu klik nama penyedia. Pilih **Lewati dulu** jika ingin kembali ke agenda.
-2. Untuk lokal, jalankan server di laptop ini, unduh model chat melalui aplikasi penyedia dan cocokkan port. Untuk cloud, masukkan kunci API pribadimu. Klik **Ambil daftar model** atau ketik ID model. Beberapa model di daftar hanya mendukung jenis permintaan lain, misalnya pembuatan gambar. Pilih model yang mendukung chat.
+1. Buka **Pengaturan AI → Lokal → Deteksi AI lokal**. Kalau sudah punya profil, pilih **Ganti penyedia atau model** dulu. Mas Rudex meminta daftar model di perangkat ini, pada port 11434 untuk Ollama dan 1234 untuk LM Studio. Deteksi berlangsung saat kamu menekan tombol. Layanan harus sudah berjalan. Aplikasi yang hanya terpasang, file model dan perangkat lain di Wi-Fi tidak diperiksa.
+2. Tekan nama penyedia dan pilih model chat. Jika port berbeda, isi port sendiri lalu pilih **Ambil daftar model**. Untuk cloud, buka tab **Cloud**, pilih penyedia dan masukkan kunci API pribadimu. Kamu juga bisa mengetik ID model.
 3. Pilih **Lanjut**, periksa nama penyedia dan ID model, lalu tekan **Uji dan simpan**. Aplikasi mengirim satu pesan pendek, “Balas OK.” Uji memakai batas 256 token keluaran dan waktu tunggu 60 detik. Profil baru disimpan setelah ada jawaban teks. Jika gagal, profil sebelumnya tetap ada.
 
 | Penyedia | Panduan koneksi |
@@ -135,7 +153,7 @@ Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rud
 
 ![Pratinjau pemulihan dengan data contoh](docs/pemulihan-v05.png)
 
-**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.11, termasuk lewat mode pengembangan. Jika kamu memakai versi sebelum v0.11, aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
+**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v0.12, termasuk lewat mode pengembangan. Jika kamu memakai versi sebelum v0.11, aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
 
 ## Agenda harian
 
@@ -205,4 +223,4 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 3. Rust memeriksa aturan di [academics.rs](src-tauri/src/academics.rs).
 4. [db.rs](src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
-Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Perpindahan data antarperangkat dilakukan dengan ekspor dan impor manual. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.11](docs/uji-v011.md), [hasil uji v0.10](docs/uji-v010.md), [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Gunakan Wi-Fi atau file JSON untuk memindahkan data. [Spesifikasi MVP](docs/mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.12](docs/uji-v012.md), [hasil uji v0.11](docs/uji-v011.md), [hasil uji v0.10](docs/uji-v010.md), [hasil uji v0.9](docs/uji-v09.md), [hasil uji v0.8](docs/uji-v08.md), [hasil uji v0.7](docs/uji-v07.md), [hasil uji v0.6](docs/uji-v06.md), [hasil uji v0.5](docs/uji-v05.md), [hasil uji v0.4.1](docs/uji-v041.md) dan [catatan versi sebelumnya](docs/uji-v04.md).
