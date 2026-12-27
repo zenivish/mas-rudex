@@ -412,41 +412,42 @@
 </div>
 <style>
   .shell:has(:global(.chat)) main.wrap {padding-block:0}
-  .shell {--rail:clamp(220px,20vw,272px);padding-left:var(--rail)}
+  .shell {--rail:clamp(14.5rem,20vw,17rem);padding-left:var(--rail)}
   .collapsed {--rail:74px}
-  aside {position:fixed;inset:0 auto 0 0;width:var(--rail);background:color-mix(in srgb,var(--bg),black 2%);border-right:1px solid var(--line);padding:0 13px 12px;overflow:auto;display:flex;flex-direction:column}
+  aside {position:fixed;inset:0 auto 0 0;width:var(--rail);background:color-mix(in srgb,var(--ink) 2%,var(--bg));border-right:1px solid var(--line);padding:0 13px 12px;overflow:auto;display:flex;flex-direction:column}
   .identity,header,.tools,button,.missed {display:flex;align-items:center;gap:10px}
   .identity,header {justify-content:space-between;min-height:74px}
   .identity {padding-left:6px;gap:0}
-  .brand {font-size:clamp(20px,1.8vw,26px);font-weight:600;letter-spacing:-.04em;white-space:nowrap}
+  .brand {font-size:clamp(1.25rem,1.8vw,1.625rem);font-weight:600;letter-spacing:-.04em;white-space:nowrap}
   .brandmark i:last-child {transform:rotate(-12deg)}
   .brandmark i:first-child {transform:none}
   button {justify-content:center;min-height:42px;border-radius:7px}
   button :global(svg) {flex-shrink:0;stroke-width:1.7}
   .plain {color:var(--ink);background:transparent;border:none;font-weight:500;padding:8px;min-width:42px}
   .plain:hover,.current {background:var(--hover);box-shadow:none}
-  aside nav {flex:1;display:flex;flex-flow:column;justify-content:start;gap:3px;padding-top:12px}
-  aside nav button {gap:16px;justify-content:start;padding:9px 13px;min-height:46px;font-size:16px;color:var(--ink)}
+  aside nav {flex:1;flex-wrap:nowrap;display:flex;flex-flow:column;justify-content:start;gap:3px;padding-top:12px}
+  aside nav button {gap:12px;justify-content:start;padding:8px 13px;min-height:46px;font-size:0.9375rem}
+  aside nav button[aria-current] {background:color-mix(in srgb,var(--highlight) 10%,transparent)}
   small,.local,.find,.scan {color:var(--soft)}
-  .find {margin:0 3px 18px;border:1px solid var(--line);padding-inline:10px;background:var(--panel)}
-  kbd {margin-left:auto;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;padding:2px 5px;background:var(--hover)}
-  small {margin:24px 12px 7px;font-size:14px;font-weight:500}
+  .find {margin:0 0 16px;border:1px solid var(--line);background:var(--bg)}
+  kbd {margin-left:auto;font:inherit;font-size:0.75rem;border:1px solid var(--line);border-radius:5px;padding:2px 5px;background:var(--hover)}
+  small {margin:20px 14px 5px;font-size:0.8125rem;font-weight:500}
   .spacer {flex:1;min-height:26px;border-bottom:1px solid var(--line);margin:0 6px 6px}
-  .local {font-size:14px}
+  .local {font-size:0.875rem}
   .collapsed aside span,.collapsed aside kbd,.collapsed aside .brand,.collapsed aside small,header .brand,.bottom,.mobile-add {display:none}
   .collapsed aside button,.collapsed .identity {justify-content:center;padding:0}
   .collapsed .find {margin-inline:0}
   .collapsed aside nav button:nth-child(5) {margin-top:18px}
   @media(max-height:745px) {
-    aside nav button {min-height:41px}
+    aside nav button {min-height:44px}
     small {margin-top:14px}
     .find {margin-bottom:10px}
   }
-  .semester {font-size:17px;min-width:0}
+  .semester {font-size:1.0625rem;min-width:0}
   .semester span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tools {flex-shrink:0}
   .tools :global(.bell) {border:none}
-  .scan {font-size:14px}
+  .scan {font-size:0.875rem}
   .history li {flex-wrap:wrap}
   .history .controls {margin-left:auto}
   .add {padding:8px 14px;gap:7px}
@@ -454,7 +455,7 @@
   dialog {overflow-wrap:anywhere;padding:14px}
   dialog .tools {position:sticky;top:-14px;background:var(--bg);justify-content:space-between;padding:12px 4px;margin-top:-10px;z-index:1}
   .result {scroll-margin-top:80px;width:100%;justify-content:start;text-align:left;padding:10px}
-  .result span {margin-left:auto;color:var(--soft);font-size:14px}
+  .result span {margin-left:auto;color:var(--soft);font-size:0.875rem}
   @media(max-width:1000px){
     .shell {padding-left:0;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
     aside,.semester,.scan,.add {display:none}
@@ -462,7 +463,7 @@
     .mobile-add {padding:0;width:44px;min-height:44px}
     header {min-height:66px;padding-top:env(safe-area-inset-top)}
     nav.bottom {position:fixed;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));bottom:0;left:0;background:var(--bg);z-index:5;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom));gap:2px}
-    nav.bottom button {font-size:clamp(11px,3.1vw,13px);min-width:0;flex-direction:column;gap:4px;padding:5px 0;background:none}
-    .bottom button[aria-current] {color:var(--highlight)}
+    nav.bottom button {font-size:min(4vw,clamp(0.75rem,3.1vw,0.8125rem));overflow-wrap:anywhere;min-width:0;flex-direction:column;gap:4px;padding:5px 0;background:none}
+    .bottom button[aria-current] {color:var(--highlight);background:var(--panel)}
   }
 </style>

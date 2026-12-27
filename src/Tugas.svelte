@@ -497,40 +497,40 @@
   .search svg {position:absolute;left:13px;top:13px;color:var(--soft)}
   .search input {padding-left:41px}
   .pager {display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
-  .pager button {font-size:22px;width:44px;min-height:44px;padding:0}
+  .pager button {font-size:1.375rem;width:44px;min-height:44px;padding:0}
   .bottom {display:flex;justify-content:center;margin:16px 0}
-  .summary {flex-wrap:wrap;padding-block:8px;min-height:58px;color:var(--soft);font-size:15px}
+  .summary {flex-wrap:wrap;padding-block:8px;min-height:58px;color:var(--soft);font-size:0.9375rem}
   .split.opened {display:grid;grid-template-columns:1fr 1fr;gap:3%;align-items:start}
   .split>* {min-width:0}
   article .link {overflow-wrap:anywhere}
-  .split section>h1 {font-size:clamp(44px,5vw,68px)}
+  .split section>h1 {font-size:clamp(2.75rem,5vw,4.25rem)}
   .switch,.entry,.row,.toggle,article button,dt,h3,.access {display:flex;align-items:center;gap:10px}
   .switch {border-bottom:1px solid var(--line);margin-top:14px}
   .switch .link {padding-inline:12px;border-radius:0;color:var(--soft);border-bottom:2px solid transparent}
   .switch [aria-pressed=true] {color:var(--highlight);border-bottom-color:currentColor}
   .switch .toggle {margin-left:auto}
-  .order {display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--soft);font-size:14px;padding-top:6px}
+  .order {display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--soft);font-size:0.875rem;padding-top:6px}
   .order .link[aria-pressed=true] {background:var(--hover);color:var(--highlight)}
-  .reason, .plan {color:var(--soft);line-height:1.45;font-size:14px;margin:8px 0}
+  .reason, .plan {color:var(--soft);line-height:1.45;font-size:0.875rem;margin:8px 0}
   .due {max-width:40%;overflow-wrap:anywhere}
   .order button {padding-inline:10px}
   .plan {border-left:2px solid var(--highlight);padding-left:12px}
   .compact {position:absolute;width:1px;height:1px;overflow:hidden;padding:0;min-height:0;clip-path:inset(50%)}
-  .when {color:var(--soft);font-size:17px;margin:14px 0 6px;font-weight:550}
+  .when {color:var(--soft);font-size:1.0625rem;margin:14px 0 6px;font-weight:550}
   .entry+.when {border-top:1px solid var(--line);padding-top:15px}
   .entry {gap:0;border-radius:7px}
   .chosen {background:var(--hover)}
   .entry:hover {background:var(--panel)}
-  .row {flex:1;min-width:0;justify-content:space-between;text-align:left;line-height:1.4;background:none;border:0;color:var(--soft);padding:11px 10px 11px 5px;font-weight:400;font-size:15px}
+  .row {flex:1;min-width:0;justify-content:space-between;text-align:left;line-height:1.4;background:none;border:0;color:var(--soft);padding:11px 10px 11px 5px;font-weight:400;font-size:0.9375rem}
   .task {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
-  .task strong {color:var(--ink);font-size:18px;font-weight:600}
+  .task strong {color:var(--ink);font-size:1.125rem;font-weight:600}
   .due {display:grid;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
-  .due b {font-size:13px}
+  .due b {font-size:0.8125rem}
   article {position:sticky;top:0;max-height:100dvh;overflow:auto;overflow-wrap:anywhere;margin-top:-20px;border-left:1px solid var(--line);padding:10px clamp(16px,2.5vw,40px) 26px;background:color-mix(in srgb,var(--ink) 2%,var(--bg))}
   article:focus {outline:none}
   article .top {color:var(--soft);gap:0}
   article .top span {margin-right:auto}
-  article h2 {font-size:clamp(30px,3vw,44px);margin-top:14px}
+  article h2 {font-size:clamp(1.875rem,3vw,2.75rem);margin-top:14px}
   dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px;margin:22px 0}
   dt {color:var(--soft)}
   dd {margin:0;font-weight:600}
@@ -555,7 +555,7 @@
   .assistant {margin-left:auto}
   .assistant,.report {padding:6px 11px;line-height:1.2}
   .actions,.top {flex-shrink:0}
-  dialog p {color:var(--soft);font-size:15px;line-height:1.5}
+  dialog p {color:var(--soft);font-size:0.9375rem;line-height:1.5}
   dialog p.error {color:var(--ink)}
   .link {min-width:44px;background:none;color:var(--ink);padding:6px}
   .link:hover {text-decoration:underline;background:var(--hover)}
@@ -574,17 +574,17 @@
   @media(max-width:540px){
     .welcome>div:first-child {padding:20px}
     .switch .link {padding-inline:6px}
-    dl {gap:12px;font-size:14px}
+    dl {gap:12px;font-size:0.875rem}
     form>.top {padding:6px 14px;gap:6px;flex-wrap:wrap}
     form>.top:has(.report) .link {order:1}
     form>.top:has(.report) .assistant {order:2;margin-left:0;max-width:none;flex:1}
     form>.top .report {order:3;flex:1}
     form>.top:has(.report) h2 {width:calc(100% - 54px)}
-    h2#edit-title {font-size:22px}
-    .assistant {font-size:14px;max-width:104px}
+    h2#edit-title {font-size:1.375rem}
+    .assistant {font-size:0.875rem;max-width:104px}
     fieldset {padding:10px 14px 16px}
     .actions {padding:12px 14px;gap:8px;flex-wrap:nowrap}
-    .actions button {min-width:0;padding:8px 4px;font-size:14px}
+    .actions button {min-width:0;padding:8px 4px;font-size:0.875rem}
     .actions button.primary {min-width:0}
   }
 </style>

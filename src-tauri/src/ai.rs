@@ -112,9 +112,10 @@ fn parse_draft(text: &str) -> Result<Value, String> {
 }
 
 fn valid_model(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 256 && !id.chars().any(|c| c.is_control() || c.is_whitespace())
+    !id.is_empty() && id.trim() == id && id.len() <= 256 && !id.chars().any(char::is_control)
 }
 
+const NO_LIST: &str = "Daftar model tidak tersedia. Isi ID model secara manual.";
 enum Job {
     Detect,
     Models,
@@ -168,6 +169,30 @@ impl Profile {
         self.send(if list { Job::Models } else { Job::Check })
     }
     fn send(&self, job: Job) -> Result<Value, String> {
+        if matches!(job, Job::Models | Job::Detect) && matches!(self.provider, Provider::Ollama) {
+            let native = self.send_api(
+                if matches!(job, Job::Detect) {
+                    Job::Detect
+                } else {
+                    Job::Models
+                },
+                true,
+            );
+            match &native {
+                Err(e) if e == RESPONSE_ERROR || e == NO_LIST => (),
+                Ok(ids) if ids == &json!([]) => (),
+                _ => return native,
+            }
+            let fallback = self.send_api(job, false);
+            return if native.is_ok() && fallback.is_err() {
+                native
+            } else {
+                fallback
+            };
+        }
+        self.send_api(job, false)
+    }
+    fn send_api(&self, job: Job, native: bool) -> Result<Value, String> {
         let detect = matches!(job, Job::Detect);
         let list = detect || matches!(job, Job::Models);
         let extracting = matches!(job, Job::Extract(_));
@@ -179,7 +204,7 @@ impl Profile {
             .redirect(Policy::none())
             .connect_timeout(Duration::from_secs(6))
             .timeout(Duration::from_secs(if detect {
-                2
+                5
             } else if list {
                 15
             } else if extracting || studying {
@@ -190,7 +215,11 @@ impl Profile {
             .build()
             .map_err(|_| "Koneksi AI belum tersedia.")?;
         let mut request = if list {
-            client.get(format!("{base}/models"))
+            if native {
+                client.get(format!("{}/api/tags", base.trim_end_matches("/v1")))
+            } else {
+                client.get(format!("{base}/models"))
+            }
         } else {
             if !valid_model(&self.model) {
                 return Err("Periksa ID model chat.".into());
@@ -286,7 +315,7 @@ impl Profile {
                 429=>"Batas permintaan atau kuota tercapai. Periksa kuota lalu coba lagi.",
                 400|404|422 if studying=>"Model menolak pertanyaan. Coba persingkat konteks atau ganti model chat.",
                 400|404|422 if extracting=>"Model menolak sumber. Gunakan model yang mendukung gambar atau coba teks lebih pendek.",
-                400|404|422 if list=>"Daftar model tidak tersedia. Isi ID model secara manual.",
+                400|404|422 if list=>NO_LIST,
                 400|404|422=>"Model atau permintaan ditolak. Periksa ID dan dukungan chat.",
                 300..=399=>"Provider mengalihkan koneksi. Permintaan dihentikan.",
                 _=>"Provider gagal memproses permintaan. Coba lagi nanti."
@@ -305,15 +334,28 @@ impl Profile {
         }
         let result: Value = serde_json::from_slice(&bytes).map_err(|_| RESPONSE_ERROR)?;
         if list {
-            let mut ids: Vec<_> = result["data"]
-                .as_array()
-                .ok_or(RESPONSE_ERROR)?
+            let rows = if native {
+                &result["models"]
+            } else {
+                &result["data"]
+            };
+            let rows = rows.as_array().ok_or(RESPONSE_ERROR)?;
+            let mut ids: Vec<_> = rows
                 .iter()
-                .filter_map(|m| m["id"].as_str())
+                .filter_map(|m| {
+                    if native {
+                        m["name"].as_str().or_else(|| m["model"].as_str())
+                    } else {
+                        m["id"].as_str()
+                    }
+                })
                 .filter(|id| valid_model(id) && (self.key.is_empty() || !id.contains(&self.key)))
                 .collect();
             ids.sort_unstable();
             ids.dedup();
+            if ids.is_empty() && !rows.is_empty() {
+                return Err(RESPONSE_ERROR.into());
+            }
             if ids.is_empty() && !detect {
                 return Err(
                     "Belum ada model. Siapkan model chat atau isi ID secara manual.".into(),
@@ -412,19 +454,34 @@ fn load(path: &Path) -> Result<Profile, String> {
     serde_json::from_slice(&plain).map_err(|_| READ_ERROR.into())
 }
 
-// Hanya minta daftar model di loopback. Profil pengguna tidak dibaca atau diubah.
-fn detect_local(ports: [(Provider, u16); 2]) -> Value {
+// Hanya minta daftar model di loopback, tanpa mengirim kunci atau data akademik.
+fn detect_local(ports: impl IntoIterator<Item = (Provider, u16)>) -> Value {
+    let probes: Vec<_> = ports
+        .into_iter()
+        .map(|(provider, port)| {
+            let probe = std::thread::spawn(move || {
+                let profile = Profile {
+                    provider,
+                    port: Some(port),
+                    model: String::new(),
+                    key: String::new(),
+                };
+                match profile.send(Job::Detect) {
+                    Ok(models) => json!({"models":models,"provider":provider}),
+                    Err(error) if error == RESPONSE_ERROR => {
+                        json!({"error":"Format daftar model tidak dikenali.","provider":provider})
+                    }
+                    Err(error) => json!({"error":error,"provider":provider}),
+                }
+            });
+            (port, probe)
+        })
+        .collect();
     let mut found = json!({});
-    for (provider, port) in ports {
-        let profile = Profile {
-            provider,
-            port: Some(port),
-            model: String::new(),
-            key: String::new(),
-        };
-        if let Ok(models) = profile.send(Job::Detect) {
-            found[port.to_string()] = models;
-        }
+    for (port, probe) in probes {
+        found[port.to_string()] = probe
+            .join()
+            .unwrap_or_else(|_| json!({"error":"Pemeriksaan gagal."}));
     }
     found
 }
@@ -437,10 +494,22 @@ pub fn run(dir: &Path, action: Action) -> Result<Value, String> {
         #[cfg(not(target_os = "android"))]
         Action::Status if !path.try_exists().map_err(|_| READ_ERROR)? => Ok(Value::Null),
         Action::Status => Ok(load(&path)?.summary()),
-        Action::Detect => Ok(detect_local([
-            (Provider::Ollama, 11434),
-            (Provider::LmStudio, 1234),
-        ])),
+        Action::Detect => {
+            let mut ports = vec![(Provider::Ollama, 11434), (Provider::LmStudio, 1234)];
+            if let Ok(profile) = load(&path) {
+                if let Some(port) = profile
+                    .port
+                    .filter(|p| *p > 0 && profile.provider.cloud().is_none())
+                {
+                    if let Some(entry) = ports.iter_mut().find(|(_, p)| *p == port) {
+                        entry.0 = profile.provider;
+                    } else {
+                        ports.push((profile.provider, port));
+                    }
+                }
+            }
+            Ok(detect_local(ports))
+        }
         Action::Models { profile } => profile.request(true),
         Action::Connect { profile } => {
             let summary = profile.request(false)?;
@@ -533,7 +602,8 @@ mod tests {
         assert!(profile.base().is_err());
         profile.key.clear();
         assert!(profile.base().is_err());
-        assert!(!valid_model("a b"));
+        assert!(valid_model("Qwen 3"));
+        assert!(!valid_model("a\nb"));
         assert!(!valid_model(""));
     }
 
@@ -580,9 +650,15 @@ mod tests {
                 let mut request = String::new();
                 std::io::BufRead::read_line(&mut std::io::BufReader::new(&socket), &mut request)
                     .unwrap();
-                assert!(request.starts_with("GET /v1/models "));
+                assert!(
+                    request.starts_with(if matches!(provider, Provider::Ollama) {
+                        "GET /api/tags "
+                    } else {
+                        "GET /v1/models "
+                    })
+                );
                 let body = match provider {
-                    Provider::Ollama => r#"{"data":[{"id":"kelas"},{"id":"kelas"}]}"#,
+                    Provider::Ollama => r#"{"models":[{"name":"qwen3:8b"},{"model":"qwen3:8b"}]}"#,
                     _ => r#"{"data":[]}"#,
                 };
                 write!(
@@ -595,8 +671,11 @@ mod tests {
             (provider, port)
         });
         let found = detect_local(endpoints);
-        assert_eq!(found[endpoints[0].1.to_string()], json!(["kelas"]));
-        assert_eq!(found[endpoints[1].1.to_string()], json!([]));
+        assert_eq!(
+            found[endpoints[0].1.to_string()]["models"],
+            json!(["qwen3:8b"])
+        );
+        assert_eq!(found[endpoints[1].1.to_string()]["models"], json!([]));
     }
 
     #[test]
@@ -609,6 +688,7 @@ mod tests {
         let mut profile = local(listener.local_addr().unwrap().port());
         let server = std::thread::spawn(move || {
             for (method, status, body) in [
+                ("GET /api/tags", 404, json!({})),
                 (
                     "GET /v1/models",
                     200,

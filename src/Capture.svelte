@@ -462,9 +462,9 @@
   .term,.buttons {margin-block:10px}
   dialog { width:min(680px,96vw);max-width:96vw;max-height:92dvh;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,28px);padding-bottom:0;overflow-wrap:anywhere;scroll-padding-block:24px 100px }
   dialog::backdrop {background:#000a}
-  h2 {font-size:32px;outline:0;margin-bottom:12px}
-  h3 {font-size:19px;font-weight:600;margin:0}
-  p,span {color:var(--soft);font-size:15px;line-height:1.5}
+  h2 {font-size:2rem;outline:0;margin-bottom:12px}
+  h3 {font-size:1.1875rem;font-weight:600;margin:0}
+  p,span {color:var(--soft);font-size:0.9375rem;line-height:1.5}
   p+p,.note,.error {margin-top:12px}
   .note {border-left:2px solid var(--border);padding-left:12px}
   strong {color:var(--ink)}
@@ -475,11 +475,11 @@
   .line,.buttons,footer,.repeat {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .buttons span {min-width:0;flex:1}
   .line {justify-content:space-between}
-  .line button {padding:6px 10px;min-height:40px;font-size:14px}
+  .line button {padding:6px 10px;min-height:40px;font-size:0.875rem}
   dl .line {padding:12px 0;border-bottom:1px solid var(--line)}
   dd {margin:0;font-weight:600}
   .pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  textarea {border:1px solid var(--border);border-radius:9px;resize:vertical;color:inherit;background:var(--panel);padding:10px 12px;width:100%;font-family:inherit;font-size:16px;line-height:1.5}
+  textarea {border:1px solid var(--border);border-radius:9px;resize:vertical;color:inherit;background:var(--panel);padding:10px 12px;width:100%;font-family:inherit;font-size:1rem;line-height:1.5}
   .repeat input {width:20px;min-height:20px;accent-color:var(--accent)}
   summary {cursor:pointer;padding-block:12px;font-weight:600}
   .source {white-space:pre-wrap;max-height:220px;overflow:auto}
@@ -488,7 +488,7 @@
   footer {position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);margin-top:22px;padding:16px 0;justify-content:flex-end}
   @media(max-width:540px) {
     .pair {grid-template-columns:minmax(0,1fr)}
-    button,button.quiet {padding-inline:10px;font-size:14px}
-    h2 {font-size:28px}
+    button,button.quiet {padding-inline:10px;font-size:0.875rem}
+    h2 {font-size:1.75rem}
   }
 </style>

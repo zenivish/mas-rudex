@@ -93,7 +93,7 @@
 </dialog>
 <style>
   .bell {width:46px;padding:0;display:grid;place-items:center;border-radius:50%}
-  p,span {color:var(--soft);font-size:15px;line-height:1.5}
+  p,span {color:var(--soft);font-size:0.9375rem;line-height:1.5}
   p {margin:12px 0}
   fieldset {gap:12px;margin-top:18px}
   .lead,label {display:flex;align-items:center;gap:8px;min-height:44px}

@@ -10,6 +10,29 @@ fn sample(name: &str) -> SemesterInput {
 }
 
 #[test]
+fn agenda_reads_one_snapshot_without_writer_lock() {
+    let path = std::env::temp_dir().join(format!("masrudex-test-{}.sqlite3", Uuid::new_v4()));
+    {
+        let mut writer = open(&path).unwrap();
+        assert!(agenda(&mut writer, None).unwrap().academic.is_none());
+        let id = save(&mut writer, None, sample("Genap")).unwrap()[0]
+            .id
+            .clone();
+        let tx = writer
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        let mut reader = open(&path).unwrap();
+        assert!(agenda(&mut reader, None).is_err());
+        let snapshot = agenda(&mut reader, Some(&id)).unwrap();
+        assert!(snapshot.academic.is_some());
+        assert_eq!(snapshot.offset_seconds, 7 * 3600);
+        assert_eq!(reader.total_changes(), 0);
+        tx.rollback().unwrap();
+    }
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn semester_survives_reopening_an_actual_file() {
     let path = std::env::temp_dir().join(format!("masrudex-test-{}.sqlite3", Uuid::new_v4()));
     let saved = save(&mut open(&path).unwrap(), None, sample(" Genap ")).unwrap();
@@ -547,4 +570,41 @@ fn upgrade_v010_preserves_deadlines_and_checklist() {
     assert_eq!(task.due_at, Some(4070908800));
     assert!(task.estimate_minutes.is_none());
     assert!(task.checklist[0].is_done);
+}
+
+#[test]
+fn edit_event_checks_dates_duplicates_and_stale_changes() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate(&mut db, MIGRATIONS).unwrap();
+    let id = save(&mut db, None, sample("Genap")).unwrap()[0].id.clone();
+    let event = |name: &str| Event {
+        title: name.into(),
+        starts_on: "2027-02-05".into(),
+        ends_on: "2027-02-07".into(),
+        holiday: false,
+    };
+    let mut apply =
+        |data, original| academic_data(&mut db, &id, Some(Change::SaveEvent { data, original }));
+    assert!(apply(event("UTS"), None).is_ok());
+    assert!(apply(event("UTS"), None).is_err());
+    assert!(apply(
+        Event {
+            ends_on: "2028-01-01".into(),
+            ..event("UAS")
+        },
+        Some(event("UTS"))
+    )
+    .is_err());
+    assert!(apply(
+        Event {
+            holiday: true,
+            ..event("Libur")
+        },
+        Some(event("UTS"))
+    )
+    .is_ok());
+    assert!(apply(event("UAS"), Some(event("UTS"))).is_err());
+    let rows = events(&db, &list(&db).unwrap()[0]).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].holiday);
 }

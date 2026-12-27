@@ -219,15 +219,15 @@
   .body {overflow:auto;min-height:0;scroll-padding:12px}
   .history,article,fieldset {margin:0 0 16px}
   article {padding-bottom:18px}
-  p,small {color:var(--soft);font-size:14px;line-height:1.5}
-  .answer,.question,.source {white-space:pre-wrap;font-size:16px;margin:6px 0 16px}
+  p,small {color:var(--soft);font-size:0.875rem;line-height:1.5}
+  .answer,.question,.source {white-space:pre-wrap;font-size:1rem;margin:6px 0 16px}
   .answer {color:var(--ink);margin-bottom:0}
   .options,.presets {flex-wrap:wrap}
   .toggle {cursor:pointer;min-height:40px}
   .toggle input {width:18px;min-height:18px;accent-color:var(--accent)}
   fieldset {gap:14px;margin:0;grid-template-columns:minmax(0,1fr)}
-  button.quiet {padding:7px 11px;min-height:42px;font-size:14px}
-  textarea {width:100%;padding:10px;border-radius:9px;resize:vertical;border:1px solid var(--border);background:var(--panel);color:inherit;font:400 16px/1.5 "IBM Plex Sans",sans-serif}
+  button.quiet {padding:7px 11px;min-height:42px;font-size:0.875rem}
+  textarea {width:100%;padding:10px;border-radius:9px;resize:vertical;border:1px solid var(--border);background:var(--panel);color:inherit;font:400 1rem/1.5 "IBM Plex Sans",sans-serif}
   summary {cursor:pointer;line-height:1.45;padding:10px 0;color:var(--soft)}
   article label,details label {margin-block:12px}
   footer {border-top:1px solid var(--line)}
@@ -236,8 +236,8 @@
   strong {color:var(--ink)}
   @media(max-width:540px),(max-height:620px){
     .bar,.body,footer {padding:10px 14px}
-    h2 {font-size:22px}
-    .send p {font-size:13px}
+    h2 {font-size:1.375rem}
+    .send p {font-size:0.8125rem}
     .presets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   }
 </style>

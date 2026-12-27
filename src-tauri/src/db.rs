@@ -25,7 +25,13 @@ pub fn open(path: &Path) -> Result<Connection, String> {
     let mut db = Connection::open(path).map_err(db_error)?;
     db.pragma_update(None, "foreign_keys", true)
         .map_err(db_error)?;
-    migrate(&mut db, MIGRATIONS)?;
+    // Hindari kunci tulis saat skema sudah sesuai. migrate memeriksa ulang di dalam transaksi.
+    let version: usize = db
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .map_err(db_error)?;
+    if version != MIGRATIONS.len() {
+        migrate(&mut db, MIGRATIONS)?;
+    }
     Ok(db)
 }
 
@@ -218,15 +224,39 @@ pub enum Reply {
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum Change {
-    RemoveEvent { title: String, starts_on: String },
-    Course { data: Course },
-    Lecturer { data: Lecturer },
-    Room { data: Room },
-    RemoveCourse { id: String },
-    RemoveLecturer { id: String },
-    RemoveRoom { id: String },
-    Meeting { data: Plan, confirmed: bool },
-    Cancel { id: String },
+    SaveEvent {
+        data: Event,
+        original: Option<Event>,
+    },
+    RemoveEvent {
+        title: String,
+        starts_on: String,
+    },
+    Course {
+        data: Course,
+    },
+    Lecturer {
+        data: Lecturer,
+    },
+    Room {
+        data: Room,
+    },
+    RemoveCourse {
+        id: String,
+    },
+    RemoveLecturer {
+        id: String,
+    },
+    RemoveRoom {
+        id: String,
+    },
+    Meeting {
+        data: Plan,
+        confirmed: bool,
+    },
+    Cancel {
+        id: String,
+    },
 }
 
 pub(crate) fn clean(field: Option<String>) -> Option<String> {
@@ -410,6 +440,28 @@ fn ensure_unused(db: &Connection, id: &str, query: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize, Debug)]
+pub struct Agenda {
+    tasks: Vec<crate::tasks::TaskSummary>,
+    offset_seconds: i64,
+    academic: Option<AcademicData>,
+}
+
+pub fn agenda(db: &mut Connection, semester_id: Option<&str>) -> Result<Agenda, String> {
+    let tx = db.transaction().map_err(db_error)?;
+    let active = list(&tx)?.into_iter().find(|s| s.state == "active");
+    if active.as_ref().map(|s| s.id.as_str()) != semester_id {
+        return Err("Semester aktif berubah. Buka ulang aplikasi.".into());
+    }
+    let result = Agenda {
+        tasks: crate::tasks::summaries(&tx, semester_id)?,
+        offset_seconds: active.as_ref().map(schedule::offset).unwrap_or_default(),
+        academic: active.as_ref().map(|s| academic_list(&tx, s)).transpose()?,
+    };
+    tx.commit().map_err(db_error)?;
+    Ok(result)
+}
+
 pub fn academic_data(
     db: &mut Connection,
     semester_id: &str,
@@ -424,6 +476,29 @@ pub fn academic_data(
         .ok_or("Semester aktif berubah. Buka ulang aplikasi.")?;
     if let Some(change) = change {
         match change {
+            Change::SaveEvent { data, original } => {
+                data.validate(&semester)?;
+                let result = if let Some(old) = original {
+                    tx.execute("UPDATE academic_events SET title=?2,starts_on=?3,ends_on=?4,holiday=?5
+                        WHERE semester_id=?1 AND title=?6 AND starts_on=?7 AND ends_on=?8 AND holiday=?9",
+                        params![semester_id,data.title.trim(),data.starts_on,data.ends_on,data.holiday,old.title,old.starts_on,old.ends_on,old.holiday])
+                } else {
+                    tx.execute(
+                        "INSERT INTO academic_events VALUES(?1,?2,?3,?4,?5)",
+                        params![
+                            semester_id,
+                            data.title.trim(),
+                            data.starts_on,
+                            data.ends_on,
+                            data.holiday
+                        ],
+                    )
+                };
+                write(
+                    result,
+                    "Kegiatan dengan nama dan tanggal mulai ini sudah ada.",
+                )?;
+            }
             Change::RemoveEvent { title, starts_on } => {
                 tx.execute("DELETE FROM academic_events WHERE semester_id=?1 AND title=?2 AND starts_on=?3",params![semester_id,title,starts_on]).map_err(db_error)?;
             }

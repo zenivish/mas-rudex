@@ -172,18 +172,18 @@
   .head,.line {justify-content:space-between}
   .close {min-width:44px;display:grid;place-items:center;padding:0;border-color:transparent}
   dialog {width:min(540px,94vw);overflow-wrap:anywhere}
-  p,small {font-size:15px;line-height:1.5;color:var(--soft)}
+  p,small {font-size:0.9375rem;line-height:1.5;color:var(--soft)}
   p {margin-top:10px}
   strong {color:var(--ink)}
-  small {display:block;margin-top:3px;font-size:14px}
-  h3 {font-weight:600;font-size:17px;margin:0}
+  small {display:block;margin-top:3px;font-size:0.875rem}
+  h3 {font-weight:600;font-size:1.0625rem;margin:0}
   section,details {border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
   .line,section>.buttons {margin-top:14px;flex-wrap:wrap}
   .buttons {flex-wrap:wrap}
-  button {font-size:15px;padding-inline:14px}
+  button {font-size:0.9375rem;padding-inline:14px}
   summary {cursor:pointer;min-height:44px;line-height:44px}
   details {padding-top:8px}
-  kbd {font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+  kbd {font:inherit;font-size:0.875rem;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
   .summary,.feedback {padding:16px;background:var(--panel);border-radius:10px;color:var(--ink)}
   .summary,.actions {margin-top:20px}
   .summary p {margin-top:5px}

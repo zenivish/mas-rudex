@@ -57,6 +57,11 @@ async fn activate_semester(app: AppHandle, id: String) -> Result<Vec<Semester>, 
 }
 
 #[tauri::command]
+async fn agenda_data(app: AppHandle, semester_id: Option<String>) -> Result<db::Agenda, String> {
+    with_db(app, move |db| db::agenda(db, semester_id.as_deref())).await
+}
+
+#[tauri::command]
 async fn academic_data(
     app: AppHandle,
     semester_id: String,
@@ -288,6 +293,7 @@ pub fn run() {
             take_alerts,
             test_notification,
             save_semester,
+            agenda_data,
             academic_data,
             task_data,
             task_detail,

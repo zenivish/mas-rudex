@@ -157,7 +157,10 @@ pub(crate) fn save(
     Ok(())
 }
 
-fn summaries(db: &Connection, semester_id: Option<&str>) -> Result<Vec<TaskSummary>, String> {
+pub(crate) fn summaries(
+    db: &Connection,
+    semester_id: Option<&str>,
+) -> Result<Vec<TaskSummary>, String> {
     // Hitung progres di SQLite. Isi tiap langkah hanya diperlukan di formulir detail.
     let mut stmt = db
         .prepare(

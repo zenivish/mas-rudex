@@ -284,18 +284,18 @@
   .chat {height:calc(100dvh - 74px);display:flex;flex-direction:column;overflow-wrap:anywhere}
   .flat,.toolbar,.tools,.author {display:flex;align-items:center;gap:9px}
   .toolbar {padding:12px 0;border-bottom:1px solid var(--line)}
-  h1 {font-size:27px;letter-spacing:-.03em}
-  .model {max-width:32%;overflow:hidden;font-size:14px}
+  h1 {font-size:1.6875rem;letter-spacing:-.03em}
+  .model {max-width:32%;overflow:hidden;font-size:0.875rem}
   .flat {border:0;background:transparent;box-shadow:none;color:var(--soft);padding:8px 10px;font-weight:450}
   .flat:hover {background:var(--hover);color:var(--ink)}
   .flat :global(svg) {flex:none}
-  .fresh {margin-left:auto;font-size:14px}
+  .fresh {margin-left:auto;font-size:0.875rem}
   .stream {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
   .thread,form {width:min(740px,97%);margin:auto}
   .thread {padding:22px 3px}
   .welcome,.priority {max-width:520px;margin:clamp(10px,4vh,45px) auto 30px;text-align:center}
   .priority {text-align:left}
-  h2 {font-size:clamp(30px,4vw,44px);margin:18px 0}
+  h2 {font-size:clamp(1.875rem,4vw,2.75rem);margin:18px 0}
   .suggestion {width:100%;text-align:left;justify-content:space-between;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink)}
   .suggestion small {text-align:right;min-width:72px}
   small,.options,p {color:var(--soft);line-height:1.55}
@@ -305,7 +305,7 @@
   .author {font-weight:600}
   .reply {line-height:1.7;margin-bottom:28px}
   .proposal {border-left:2px solid var(--accent);padding-left:16px}
-  .options {max-height:28dvh;overflow:auto;padding:10px;font-size:14px}
+  .options {max-height:28dvh;overflow:auto;padding:10px;font-size:0.875rem}
   .options label {display:flex;gap:10px;align-items:center;min-height:42px}
   pre {font:inherit}
   form {padding:8px 0 14px}
@@ -314,16 +314,16 @@
   .composer:focus-within {border-color:var(--border)}
   textarea {resize:none;border:none;background:transparent;padding:8px;line-height:1.5;outline:none}
   .tools {justify-content:space-between}
-  .tools .flat {font-size:14px}
+  .tools .flat {font-size:0.875rem}
   .tools button:last-child {display:grid;place-items:center;border-radius:50%;padding:0;width:44px;min-height:44px}
   @media(max-width:1000px){
     .chat {height:calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
     .toolbar {padding:5px 0}
     .model,.fresh span {display:none}
     form {padding:6px 0}
-    form>small {font-size:12px}
+    form>small {font-size:0.75rem}
     .thread {padding-block:4px}
-    .suggestion {font-size:15px}
+    .suggestion {font-size:0.9375rem}
   }
   @media(max-height:520px){.toolbar,form>small{display:none}.composer{padding:4px}textarea{height:46px}.options{max-height:20dvh}}
 </style>

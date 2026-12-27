@@ -6,7 +6,7 @@
 
   const providers = {
     ollama: {name:'Ollama',hint:'Jalankan Ollama dan siapkan model chat lokal.',port:11434},
-    lmstudio: {name:'LM Studio',hint:'Muat model, lalu aktifkan server di tab Developer.',port:1234},
+    lmstudio: {name:'LM Studio',hint:'Aktifkan server di tab Developer atau gunakan server lokal yang kompatibel dengan OpenAI.',port:1234},
     openai: {name:'OpenAI',hint:'platform.openai.com/api-keys',port:null},
     gemini: {name:'Gemini',hint:'aistudio.google.com/apikey',port:null},
     groq: {name:'Groq',hint:'console.groq.com/keys',port:null},
@@ -28,7 +28,8 @@
   let key=$state('');
   let model=$state('');
   let models=$state.raw<string[]>([]);
-  let detected=$state.raw<Record<number,string[]>>();
+  type Probes=Record<number,{provider:Provider;models?:string[];error?:string}>;
+  let detected=$state.raw<Probes>();
   let saved=$state<Summary|null>(null);
   let busy=$state('');
   let error=$state('');
@@ -81,7 +82,7 @@
     });
   }
 
-  function choose(id:Provider){
+  function choose(id:Provider,local?:number){
     clear();
     selected=id;
     port=providers[id].port??undefined;
@@ -89,8 +90,10 @@
       port=saved.port??undefined;
       model=saved.model;
     }
-    if(port && detected?.[port]?.length){
-      models=detected[port];
+    if(local)port=local;
+    const available=port?detected?.[port]:undefined;
+    if(available?.provider===id && available.models?.length){
+      models=available.models;
       if(!models.includes(model))model='';
     }
     void show('setup');
@@ -102,21 +105,16 @@
 
   function providerStatus(id:Provider){
     const defaultPort=providers[id].port;
-    const ids=defaultPort?detected?.[defaultPort]:undefined;
-    if(ids)return ids.length?ids.length+' model':'Tanpa model';
     if(id===saved?.provider)return 'Tersimpan';
     if(!defaultPort)return '';
-    return detected?'Tak terdeteksi':'Port '+defaultPort;
+    return 'Port '+defaultPort;
   }
 
   function detect(){
     void perform('Mencari AI di perangkat ini…',async()=>{
-      detected=await send<Record<number,string[]>>('detect');
-      const found=Object.values(detected);
-      notice=found.some(ids=>ids.length)
-        ?'Pilih penyedia untuk melihat model yang tersedia.'
-        :found.length?'Server aktif. Siapkan model chat lalu periksa lagi.'
-        :'Belum terdeteksi. Jalankan server lokal atau pilih penyedia untuk mengisi port sendiri.';
+      detected=await send<Probes>('detect');
+      notice=Object.values(detected).some(p=>p.models?.length)
+        ?'Pilih server untuk melihat daftar model.':'Periksa server atau masukkan port secara manual.';
     });
   }
 
@@ -185,14 +183,26 @@
         <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M6 19a5 5 0 0 1-.6-10A7 7 0 0 1 19 11a4 4 0 0 1-1 8Z"/></svg>Cloud
       </button>
     </div>
-    <p>{cloud?'Perlu internet dan kunci API pribadi. Kuota dan biaya mengikuti penyedia.':'Periksa port 11434 dan 1234 di perangkat ini. Mas Rudex hanya meminta daftar model.'}</p>
+    <p>{cloud?'Perlu internet dan kunci API pribadi. Kuota dan biaya mengikuti penyedia.':'Mas Rudex hanya meminta daftar model di port 11434, 1234 dan port lokal tersimpan.'}</p>
     {#if !cloud}
       <button class="quiet detect" disabled={!!busy} onclick={detect}>{detected?'Periksa lagi':'Deteksi AI lokal'}</button>
+      {#each Object.entries(detected??{}) as [number,probe]}
+        <div class="probe">
+          <strong>{providers[probe.provider]?.name??'Lokal'} · {number}</strong>
+          {#if probe.models?.length}
+            <button class="quiet" disabled={!!busy} onclick={()=>choose(probe.provider,Number(number))}>Pilih model ({probe.models.length})</button>
+            <p>{probe.models.slice(0,3).join(' · ')}{probe.models.length>3?' …':''}</p>
+          {:else}
+            <p>{probe.error??'Server aktif, daftar model kosong.'}</p>
+          {/if}
+        </div>
+      {/each}
+      <p>Atur manual</p>
     {/if}
     <div class="choices">
       {#each list.filter(id=>cloud===(providers[id].port===null)) as id}
         <button class="quiet provider" aria-label={providers[id].name} aria-describedby={'ai-state-'+id} disabled={!!busy} onclick={()=>choose(id)}>
-          <strong>{providers[id].name}</strong>
+          <strong>{id==='lmstudio'?'LM Studio / OpenAI lokal':providers[id].name}</strong>
           <span id={'ai-state-'+id}>{providerStatus(id)}</span>
           <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
         </button>
@@ -267,12 +277,14 @@
   {/if}
 </dialog>
 <style>
+  .probe {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:12px 0;padding:14px;background:var(--panel);border-radius:12px}
+  .probe p {width:100%;margin:0;overflow-wrap:anywhere}
   dialog {width:min(510px,94vw);overflow-wrap:anywhere;padding-top:14px}
   .top,.provider,.switch,.switch button,.close,.summary {display:flex;align-items:center;gap:10px}
   .top {justify-content:space-between}
   .close {width:44px;justify-content:center;padding:0;border-color:transparent}
-  .meta, p, .provider span,.summary span {color:var(--soft);font-size:15px;line-height:1.5}
-  h2 {font-size:32px;margin-top:2px}
+  .meta, p, .provider span,.summary span {color:var(--soft);font-size:0.9375rem;line-height:1.5}
+  h2 {font-size:2rem;margin-top:2px}
   h2:focus {outline:none}
   .steps {display:flex;gap:5px;margin-top:16px}
   .steps i {flex:1;background:var(--line);height:3px;border-radius:2px}
@@ -286,18 +298,18 @@
   .detect {width:100%;margin-top:12px}
   .choices {margin-top:14px;border-top:1px solid var(--line)}
   button.provider {width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:14px 6px;min-height:56px}
-  .provider strong {font-size:17px;font-weight:600;margin-right:auto}
-  .provider span {font-size:14px;font-weight:400}
+  .provider strong {font-size:1.0625rem;font-weight:600;margin-right:auto}
+  .provider span {font-size:0.875rem;font-weight:400}
   .summary {margin-top:18px;flex-wrap:wrap}
   .summary strong {margin-right:auto}
   .summary code {width:100%;min-width:0}
   .actions {margin-top:22px}
   fieldset {margin-top:18px;gap:14px}
   fieldset p,fieldset .actions {margin:0}
-  fieldset p {font-size:14px}
+  fieldset p {font-size:0.875rem}
   input,select {max-width:100%}
   label {grid-template-columns:minmax(0,1fr)}
-  code {font-size:14px;color:var(--ink)}
+  code {font-size:0.875rem;color:var(--ink)}
   @media(max-height:600px) {
     dialog {padding-block:6px 12px}
     .steps {margin-top:8px}
@@ -308,6 +320,6 @@
     .switch button {padding-inline:8px}
     fieldset {gap:10px;margin-top:12px}
     .actions button {flex:1 1 auto}
-    h2 {font-size:26px}
+    h2 {font-size:1.625rem}
   }
 </style>

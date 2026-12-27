@@ -330,7 +330,7 @@
 <style>
   .heading,.weekbar,.steps,.lesson,.guide,.check {display:flex;align-items:center;gap:16px}
   .heading,.weekbar,.guide {justify-content:space-between}
-  .heading h1 {font-size:clamp(34px,4vw,46px)}
+  .heading h1 {font-size:clamp(2.125rem,4vw,2.875rem)}
   .heading button {flex-shrink:0}
   .heading>div,.detail,.lesson {min-width:0;overflow-wrap:anywhere}
   .context {color:var(--soft);margin:0 0 10px}
@@ -342,17 +342,17 @@
   .weekbar {padding-top:22px;flex-wrap:wrap}
   .steps {gap:10px}
   .steps input {width:auto}
-  .steps button[aria-label] {font-size:24px;line-height:1;min-width:44px;padding:6px 10px}
-  .steps h2 {font-size:21px;margin-left:8px}
-  h3 {font-size:16px;color:var(--highlight);font-weight:500;margin:29px 0 0;border-bottom:1px solid var(--line);padding-bottom:12px}
+  .steps button[aria-label] {font-size:1.5rem;line-height:1;min-width:44px;padding:6px 10px}
+  .steps h2 {font-size:1.3125rem;margin-left:8px}
+  h3 {font-size:1rem;color:var(--highlight);font-weight:500;margin:29px 0 0;border-bottom:1px solid var(--line);padding-bottom:12px}
   .lesson {gap:36px}
   .times {font-variant-numeric:tabular-nums;white-space:nowrap;min-width:116px}
-  .times span {display:block;color:var(--soft);font-size:14px;margin-top:4px}
+  .times span {display:block;color:var(--soft);font-size:0.875rem;margin-top:4px}
   .detail .flag {color:var(--highlight)}
   .cancelled strong {text-decoration:line-through;color:var(--soft)}
   .link {padding:6px;background:none;color:var(--soft)}
   .link:hover {color:var(--highlight);text-decoration:underline}
-  dialog p {font-size:15px;line-height:1.5}
+  dialog p {font-size:0.9375rem;line-height:1.5}
   dialog p:not(.error) {color:var(--soft)}
   dialog fieldset {gap:16px;margin-top:20px}
   dialog .faculty {gap:4px;margin-top:0}
@@ -365,7 +365,7 @@
     .heading,.guide {flex-direction:column;align-items:start}
     .guide>div:first-child {padding:24px}
     .illustration {display:none}
-    .steps h2 {font-size:18px}
+    .steps h2 {font-size:1.125rem}
     .lesson {gap:16px}
   }
   @media(max-width:540px) {
@@ -374,7 +374,7 @@
     .times span {display:inline;margin-left:12px}
     .controls {justify-content:start}
     .steps {gap:6px;flex-wrap:wrap}
-    .steps h2 {margin-left:0;font-size:16px}
+    .steps h2 {margin-left:0;font-size:1rem}
     .weekbar {gap:10px}
   }
 </style>

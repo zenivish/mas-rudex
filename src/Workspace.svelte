@@ -260,20 +260,20 @@
   .sidebar {border-left:1px solid var(--line);background:var(--panel)}
   .navigation {align-items:end}
   .navigation label {flex:1}
-  .navigation button {font-size:20px;min-height:46px;min-width:44px}
+  .navigation button {font-size:1.25rem;min-height:46px;min-width:44px}
   .tabs {gap:4px}
-  button.quiet {padding:7px 12px;min-height:42px;font-size:14px}
+  button.quiet {padding:7px 12px;min-height:42px;font-size:0.875rem}
   .tabs button {border-color:transparent}
   .tabs button[aria-pressed=true] {background:var(--hover);border-color:var(--line)}
-  h3 {margin:0;font-size:17px;font-weight:600}
+  h3 {margin:0;font-size:1.0625rem;font-weight:600}
   h3+p {margin-top:5px}
   .rule {height:1px;background:var(--line);margin-block:4px}
-  p,span,summary {font-size:14px;line-height:1.5;color:var(--soft)}
+  p,span,summary {font-size:0.875rem;line-height:1.5;color:var(--soft)}
   summary {cursor:pointer;padding-block:8px}
-  .jump {color:var(--soft);background:none;border:none;text-decoration:underline;font-size:14px;padding:6px 0;text-align:left}
-  textarea {display:block;width:100%;min-width:0;padding:11px;resize:vertical;color:var(--ink);background:var(--bg);border-radius:8px;border:1px solid var(--border);font:400 16px/1.5 "IBM Plex Sans",sans-serif}
+  .jump {color:var(--soft);background:none;border:none;text-decoration:underline;font-size:0.875rem;padding:6px 0;text-align:left}
+  textarea {display:block;width:100%;min-width:0;padding:11px;resize:vertical;color:var(--ink);background:var(--bg);border-radius:8px;border:1px solid var(--border);font:400 1rem/1.5 "IBM Plex Sans",sans-serif}
   .writing,.paper {flex:1 1 auto;height:46vh;min-height:175px;resize:none;padding:22px}
-  .writing,.paper p {font:18px/1.7 Newsreader,Georgia,serif;color:var(--ink)}
+  .writing,.paper p {font:1.125rem/1.7 Newsreader,Georgia,serif;color:var(--ink)}
   .paper {overflow:auto;border:1px solid var(--line);border-radius:10px}
   .paper p,.sample {white-space:pre-wrap;margin-bottom:16px}
   .sample {margin-top:12px;max-height:180px;overflow:auto}
@@ -285,10 +285,10 @@
     .sidebar {border-left:none;border-top:1px solid var(--line)}
     .heading,footer {padding:10px 14px}
     .writing,.paper {height:36vh;padding:14px}
-    h2 {font-size:22px}
+    h2 {font-size:1.375rem}
     footer .row {align-items:flex-start;flex-direction:column;gap:4px}
     footer .tools {width:100%;gap:6px;flex-wrap:nowrap}
-    footer button,footer button.quiet {padding:6px;flex:1;font-size:14px;min-height:44px}
+    footer button,footer button.quiet {padding:6px;flex:1;font-size:0.875rem;min-height:44px}
     .navigation {gap:4px}
   }
 </style>
