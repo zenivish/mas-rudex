@@ -2,7 +2,7 @@
 
 Mas Rudex adalah agenda kuliah untuk Windows dan Android. Kamu bisa mencatat tugas, melihat jadwal kelas dan menyusun laporan tanpa akun atau koneksi internet. Data kuliah tersimpan di perangkatmu.
 
-**Unduh v1.4.1** · [Windows x64 (.exe)](https://github.com/zenivish/mas-rudex/releases/download/v1.4.1/Mas-Rudex-1.4.1-Setup.exe) · [Android ARM64 dan ARMv7 (.apk)](https://github.com/zenivish/mas-rudex/releases/download/v1.4.1/Mas-Rudex-1.4.1.apk) · [SHA-256 dan hasil uji](docs/uji-v141.md)
+**Unduh v1.5.0** · [Windows x64 (.exe)](https://github.com/zenivish/mas-rudex/releases/download/v1.5.0/Mas-Rudex-1.5.0-Setup.exe) · [Android ARM64 dan ARMv7 (.apk)](https://github.com/zenivish/mas-rudex/releases/download/v1.5.0/Mas-Rudex-1.5.0.apk) · [SHA-256 dan hasil uji](docs/uji-v15.md)
 
 ![Dasbor Mas Rudex dengan jadwal kelas, minggu ujian dan tenggat tugas dari data simulasi](docs/dasbor-v141.png)
 
@@ -16,7 +16,7 @@ Mas Rudex adalah agenda kuliah untuk Windows dan Android. Kamu bisa mencatat tug
 
 [AI](docs/PANDUAN.md#menghubungkan-ai) bersifat opsional. Kamu bisa memakai model lokal atau layanan cloud. Saat memakai cloud, periksa **Data yang dikirim** sebelum mengirim pertanyaan. Di Android, sambungkan lagi profil AI setelah proses aplikasi berhenti.
 
-**Pratinjau v1.5.0** · [Pengingat Windows dan Android](docs/PANDUAN.md#notifikasi-saat-aplikasi-ditutup) bisa muncul setelah aplikasi ditutup. Fitur ini belum ada di unduhan v1.4.1.
+[Pengingat Windows dan Android](docs/PANDUAN.md#notifikasi-saat-aplikasi-ditutup) bisa muncul setelah aplikasi ditutup. Buka **ikon lonceng → Uji notifikasi** untuk memeriksa izin.
 
 Baca [panduan lengkap](docs/PANDUAN.md) untuk mengatur prioritas, menulis laporan, belajar dari tugas dan memulihkan cadangan.
 
