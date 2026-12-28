@@ -14,7 +14,7 @@
 - Di proyek SignPath, buat atau minta dua Artifact Configuration. Gunakan slug `windows-binaries` untuk [aplikasi dan uninstaller](windows-binaries.xml), lalu `windows-setup` untuk [installer](windows-setup.xml). Salin isi masing-masing XML. Keduanya menerima ZIP GitHub Actions dan mewajibkan parameter `version` tanpa awalan `v`. Periksa [contoh pembatasan metadata](https://docs.signpath.io/artifact-configuration/examples) bila konfigurasi berubah.
 - Lindungi `main` dan tag `v*` dengan ruleset GitHub. Batasi pembuatan tag ke pengelola rilis, cegah pemindahan atau penghapusan tag, dan tinjau perubahan workflow, skrip build, dependensi serta kedua lockfile. Batasi environment `windows-signing` ke **tag** `v*`. Jangan beri akses rahasia ke `windows-preview`.
 
-Di GitHub, isi **Settings → Environments → windows-signing** dengan nilai dari proyek SignPath. Jangan simpan nilai token di repo atau log.
+Simpan SIGNPATH_ORGANIZATION_ID di **Settings → Secrets and variables → Actions → Variables** pada tingkat repo setelah konfigurasi siap. Workflow memeriksanya sebelum membuka environment. Isi nilai lain di **Settings → Environments → windows-signing**. Jangan simpan nilai token di repo atau log.
 
 | Jenis | Nama | Nilai |
 | --- | --- | --- |
