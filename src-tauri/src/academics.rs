@@ -1,5 +1,5 @@
-use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
+use time::{macros::format_description, Date};
 
 #[derive(Serialize, Debug)]
 pub struct Semester {
@@ -38,8 +38,8 @@ impl SemesterInput {
     }
 }
 
-pub fn date(s: &str) -> Result<NaiveDate, String> {
-    s.parse::<NaiveDate>()
+pub fn date(s: &str) -> Result<Date, String> {
+    Date::parse(s, format_description!("[year]-[month]-[day]"))
         .ok()
         .filter(|d| s.len() == 10 && d.to_string() == s && !s.starts_with("0000"))
         .ok_or_else(|| "Periksa tanggal di formulir.".to_owned())

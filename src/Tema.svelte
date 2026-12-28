@@ -1,8 +1,9 @@
 <script lang="ts">
+  import {android} from './lib/device';
   const key = 'mas-rudex-theme';
   const presets = ['#f9b782','#8bc5ff','#ae96ff','#f995ad','#68d5aa'];
-  const defaults = { light:false, color:'',campus:true, size:100 };
-  const sizes = [90,95,100,105,110,115,120,125];
+  const defaults = { light:false, color:'',campus:true, size:android?100:95, compact:!android, systemFont:false };
+  const sizes = [...(android?[]:[80,85]),90,95,100,105,110,115,120,125];
   let error = $state('');
   function read() {
     try {
@@ -29,6 +30,8 @@
   $effect(()=>{
     const root = document.documentElement;
     const l = luminance(accent);
+    root.dataset.density=!android&&theme.compact?'compact':'normal';
+    root.dataset.font=!android&&theme.systemFont?'system':'plex';
     root.dataset.campus=theme.campus?'on':'off';
     root.dataset.mode = theme.light ? 'light':'dark';
     root.style.fontSize = theme.size+'%';
@@ -54,6 +57,16 @@
       <button class="quiet" aria-pressed={theme.light} onclick={()=>choose({light:true})}>Terang</button>
     </div>
   </fieldset>
+  {#if !android}
+    <fieldset>
+      <legend>Kepadatan antarmuka</legend>
+      <div class="modes">
+        <button class="quiet" aria-pressed={theme.compact} onclick={()=>choose({compact:true})}>Ringkas</button>
+        <button class="quiet" aria-pressed={!theme.compact} onclick={()=>choose({compact:false})}>Normal</button>
+      </div>
+      <label class="illustration"><input type="checkbox" checked={theme.systemFont} onchange={e=>choose({systemFont:e.currentTarget.checked})}/>Gunakan font sistem</label>
+    </fieldset>
+  {/if}
   <fieldset>
     <legend>Ukuran teks</legend>
     <div class="size">

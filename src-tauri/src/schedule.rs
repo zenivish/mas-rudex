@@ -2,9 +2,9 @@ use crate::{
     academics::{date, Semester},
     db::db_error,
 };
-use chrono::{DateTime, Days, NaiveTime};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+use time::{macros::format_description, Duration, OffsetDateTime, Time};
 use uuid::Uuid;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -37,10 +37,15 @@ pub(crate) fn offset(semester: &Semester) -> i64 {
     }
 }
 
-fn local(timestamp: i64, semester: &Semester) -> rusqlite::Result<chrono::NaiveDateTime> {
-    DateTime::from_timestamp(timestamp + offset(semester), 0)
-        .map(|d| d.naive_utc())
+fn local(timestamp: i64, semester: &Semester) -> rusqlite::Result<OffsetDateTime> {
+    timestamp
+        .checked_add(offset(semester))
+        .and_then(|s| OffsetDateTime::from_unix_timestamp(s).ok())
         .ok_or(rusqlite::Error::InvalidQuery)
+}
+
+fn clock(dt: OffsetDateTime, separator: char) -> String {
+    format!("{:02}{separator}{:02}", dt.hour(), dt.minute())
 }
 
 pub fn list(db: &Connection, semester: &Semester) -> Result<Vec<Meeting>, String> {
@@ -63,8 +68,8 @@ pub fn list(db: &Connection, semester: &Semester) -> Result<Vec<Meeting>, String
                     room_id: row.get(2)?,
                     kind: row.get(3)?,
                     day: start.date().to_string(),
-                    start: start.format("%H:%M").to_string(),
-                    end: end.format("%H:%M").to_string(),
+                    start: clock(start, ':'),
+                    end: clock(end, ':'),
                     repeat_until: None,
                 },
                 slot_date: row.get(6)?,
@@ -77,8 +82,8 @@ pub fn list(db: &Connection, semester: &Semester) -> Result<Vec<Meeting>, String
     rows.collect::<Result<_, _>>().map_err(db_error)
 }
 
-fn time(input: &str) -> Result<NaiveTime, String> {
-    NaiveTime::parse_from_str(input, "%H:%M")
+fn time(input: &str) -> Result<Time, String> {
+    Time::parse(input, format_description!("[hour]:[minute]"))
         .map_err(|_| "Gunakan jam dan menit yang valid.".into())
 }
 
@@ -125,17 +130,17 @@ pub fn save(
         return Err("Periksa mata kuliah, ruangan, dan jenis pertemuan.".into());
     }
 
-    let weeks = (last - first).num_days() / 7;
+    let weeks = (last - first).whole_days() / 7;
     if weeks > 52 {
         return Err("Buat seri untuk maksimal 53 pertemuan sekaligus.".into());
     }
     let mut dates = Vec::new();
     for week in 0..=weeks {
-        let day = first + Days::new(week as u64 * 7);
+        let day = first + Duration::weeks(week);
         if plan.repeat_until.is_some() && db.query_row("SELECT EXISTS(SELECT 1 FROM academic_events WHERE semester_id=?1 AND holiday=1 AND ?2 BETWEEN starts_on AND ends_on)",params![semester.id,day.to_string()],|r|r.get::<_,bool>(0)).map_err(db_error)?{
             continue;
         }
-        let utc = |t| day.and_time(t).and_utc().timestamp() - offset(semester);
+        let utc = |t| day.with_time(t).assume_utc().unix_timestamp() - offset(semester);
         if skip_existing && db.query_row(
             "SELECT EXISTS(SELECT 1 FROM meetings WHERE course_id=?1 AND starts_at=?2 AND ends_at=?3 AND room_id IS ?4 AND kind=?5)",
             params![plan.course_id,utc(start),utc(end),plan.room_id,plan.kind],|row|row.get::<_,bool>(0)).map_err(db_error)?{
@@ -170,10 +175,15 @@ pub fn save(
                     let name: String = row.get(0).map_err(db_error)?;
                     conflicts.push(format!(
                         "{} · {} ({}–{})",
-                        day.format("%d/%m/%Y"),
+                        format_args!(
+                            "{:02}/{:02}/{:04}",
+                            day.day(),
+                            day.month() as u8,
+                            day.year()
+                        ),
                         name,
-                        local(a, semester).map_err(db_error)?.format("%H.%M"),
-                        local(b, semester).map_err(db_error)?.format("%H.%M")
+                        clock(local(a, semester).map_err(db_error)?, '.'),
+                        clock(local(b, semester).map_err(db_error)?, '.')
                     ));
                 }
             }

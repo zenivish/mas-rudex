@@ -1,9 +1,12 @@
 <script lang="ts">
   import { academicData,type AcademicData,type AcademicEvent } from '../api/academics';
   import type { Semester } from '../api/semesters';
-  import { exam } from '../agenda';
+  import { android } from '../device';
+  import { iso,stamp,dayMs,exam } from '../agenda';
 
   let {semester,saved}:{semester:Semester;saved:(result:AcademicData,date:string)=>void}=$props();
+  const minDay=$derived(iso(stamp(semester.starts_on)-(android?0:90)*dayMs));
+  const maxDay=$derived(iso(stamp(semester.ends_on)+(android?0:90)*dayMs));
   let dialog:HTMLDialogElement;
   let original=$state<AcademicEvent>();
   let title=$state(''),start=$state(''),end=$state(''),kind=$state('');
@@ -12,7 +15,7 @@
   export function open(day:string,event?:AcademicEvent){
     original=event;
     title=event?.title??'';
-    start=event?.starts_on??(day<semester.starts_on?semester.starts_on:day>semester.ends_on?semester.ends_on:day);
+    start=event?.starts_on??(day<minDay?minDay:day>maxDay?maxDay:day);
     end=event?.ends_on??start;
     kind=event?.holiday?'Libur':exam(title);
     error='';
@@ -55,11 +58,11 @@
         <input bind:value={title} required={kind!=='UTS' && kind!=='UAS'} maxlength="120" placeholder={kind||'Contoh: Seminar kampus'}/>
       </label>
       <label>Mulai
-        <input type="date" required min={semester.starts_on} max={semester.ends_on} bind:value={start}
+        <input type="date" required min={minDay} max={maxDay} bind:value={start}
           onchange={e=>{if(end<e.currentTarget.value)end=e.currentTarget.value}}/>
       </label>
       <label>Selesai
-        <input type="date" required min={start} max={semester.ends_on} bind:value={end}/>
+        <input type="date" required min={start} max={maxDay} bind:value={end}/>
       </label>
       <p>Nama yang memuat UTS atau UAS ditandai sebagai ujian. Jadwal kuliah yang sudah ada tetap berlaku.</p>
       {#if error}<p class="error" role="alert">{error}</p>{/if}

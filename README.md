@@ -2,7 +2,9 @@
 
 Mas Rudex adalah agenda kuliah untuk Windows dan Android. Kamu bisa mencatat tugas, melihat jadwal kelas dan menyusun laporan tanpa akun atau koneksi internet. Data kuliah tersimpan di perangkatmu.
 
-**Unduh v1.5.0** · [Windows x64 (.exe)](https://github.com/zenivish/mas-rudex/releases/download/v1.5.0/Mas-Rudex-1.5.0-Setup.exe) · [Android ARM64 dan ARMv7 (.apk)](https://github.com/zenivish/mas-rudex/releases/download/v1.5.0/Mas-Rudex-1.5.0.apk) · [SHA-256 dan hasil uji](docs/uji-v15.md)
+**Unduh v1.6.0** · [Windows x64 (.exe)](https://github.com/zenivish/mas-rudex/releases/download/v1.6.0/Mas-Rudex-1.6.0-Setup.exe) · [Android ARM64 dan ARMv7 (.apk)](https://github.com/zenivish/mas-rudex/releases/download/v1.6.0/Mas-Rudex-1.6.0.apk) · [Catatan rilis dan SHA-256](https://github.com/zenivish/mas-rudex/releases/tag/v1.6.0)
+
+Installer Windows v1.6.0 belum ditandatangani. Kami sedang menyiapkan pengajuan ke SignPath Foundation untuk penandatanganan Windows. Baca [Code signing policy](CODE_SIGNING.md) dan [Kebijakan privasi serta cara mencopot aplikasi](PRIVACY.md) sebelum memasang.
 
 ## Mulai pakai
 
@@ -10,7 +12,7 @@ Mas Rudex adalah agenda kuliah untuk Windows dan Android. Kamu bisa mencatat tug
 2. Tambahkan kelas satu per satu atau [impor jadwal](docs/PANDUAN.md#impor-jadwal-dan-kalender). Periksa hasilnya sebelum menyimpan.
 3. Buka **Hari ini** untuk melihat kelas berikutnya dan tenggat terdekat. [Atur dasbor](docs/PANDUAN.md#atur-dasbor-dan-ukuran-teks) sesuai kebutuhanmu.
 
-**Sebelum memperbarui atau pindah perangkat**, buka **Data → Ekspor JSON** dan simpan cadangan. [Sinkronisasi Wi-Fi](docs/PANDUAN.md#sinkronisasi-lokal-lewat-wi-fi) mengganti seluruh data akademik di perangkat penerima. Jika kedua perangkat berisi perubahan, ekspor data keduanya dulu.
+**Sebelum memperbarui atau pindah perangkat**, buka **Data dan cadangan → Ekspor terenkripsi** dan simpan kata sandinya secara terpisah. Pada versi lama, gunakan **Ekspor JSON**. [Sinkronisasi Wi-Fi](docs/PANDUAN.md#sinkronisasi-lokal-lewat-wi-fi) mengganti seluruh data akademik di perangkat penerima. Jika kedua perangkat berisi perubahan, ekspor data keduanya dulu.
 
 [AI](docs/PANDUAN.md#menghubungkan-ai) bersifat opsional. Kamu bisa memakai model lokal atau layanan cloud. Saat memakai cloud, periksa **Data yang dikirim** sebelum mengirim pertanyaan. Di Android, sambungkan lagi profil AI setelah proses aplikasi berhenti.
 
@@ -29,7 +31,7 @@ npm.cmd ci
 npm.cmd run tauri dev
 ```
 
-**Versi pengembangan dan rilis memakai database yang sama** jika dijalankan dari akun Windows yang sama. Gunakan akun Windows terpisah untuk mencoba aplikasi dengan data simulasi. Tes otomatis memakai data uji.
+**Versi pengembangan dan rilis memakai database yang sama** jika dijalankan dari akun Windows yang sama. Gunakan akun Windows terpisah untuk mencoba aplikasi dengan data simulasi. Tes otomatis memakai data uji. Tutup versi lain sebelum mengaktifkan [kunci aplikasi](docs/PANDUAN.md#kunci-aplikasi). Versi lama tidak bisa membaca database terkunci.
 
 Antarmuka Svelte 5 dan TypeScript memanggil [perintah Tauri 2](src-tauri/src/lib.rs). Rust memeriksa masukan dan menjalankan [transaksi SQLite](src-tauri/src/db.rs).
 

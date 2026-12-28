@@ -1,4 +1,6 @@
 <script lang="ts">
+  import {compilePlan,freeTime} from './lib/planner';
+  import {android} from './lib/device';
   import {tick,onMount} from 'svelte';
   import {invoke} from '@tauri-apps/api/core';
   import {ArrowUpRight, ArrowUp, SquarePen, SlidersHorizontal, MessageCircle,Plus,Paperclip} from '@lucide/svelte';
@@ -35,7 +37,14 @@
     try {profile=await invoke<Profile|null>('ai_setup',{request:{action:'status'}})}
     catch{profile=null;error='Profil tidak tersedia. Buka pengaturan AI.'}
   }
+  let planning=$state(false);
+  let plan=$state.raw<ReturnType<typeof compilePlan>>([]);
+  let undo=$state('');
+  let selected=$state<number[]>([]);
+  const approved=$derived(plan.filter((_,i)=>selected.includes(i)));
+  function discardPlan(){plan=[];selected=[]}
   function reset(){
+    discardPlan();undo='';
     edit=seed=attachment=undefined;turns=[];question=error='';proposal=undefined;follow=options=false;
     input?.focus();
   }
@@ -78,7 +87,7 @@
       lines.push([ids.get(id),name,lecturers].filter(Boolean).join(' · '));
     }
     if(includeNames&&/dosen|pengampu/.test(q))lines.push('Daftar dosen',...names.values());
-    if(includeClasses&&!onlyTasks){
+    if(includeClasses&&(planning||!onlyTasks)){
       const matches=courses.filter(([,name])=>q.includes(name.toLowerCase())).map(([id])=>id);
       const requested=matches.length?data?.meetings.filter(m=>matches.includes(m.course_id)&&!m.cancelled):undefined;
       const upcoming=week.concat((data?.meetings??[]).filter(m=>!m.cancelled&&m.day>=local(now+7*86400000).slice(0,10)&&m.day<local(now+14*86400000).slice(0,10)));
@@ -89,11 +98,12 @@
         if(/kalender|libur|ujian|uts|uas/.test(q)||(e.starts_on<=local(now+7*86400000).slice(0,10)&&e.ends_on>=local(now).slice(0,10)))lines.push(e.title+' '+e.starts_on+' – '+e.ends_on);
       }
     }
-    if(includeTasks&&!onlyClasses){
+    if(includeTasks&&(planning||!onlyClasses)){
       lines.push('Tugas aktif berurutan dari prioritas pertama');
       tasks.forEach((t,i)=>lines.push([i+1,t.title,'matkul '+ids.get(t.course_id??''),states[t.status],levels[t.priority],
         when(t.due_at),t.done+'/'+t.steps+' langkah',t.remaining_minutes===null?'estimasi kosong':'sisa '+t.remaining_minutes+' menit'].join(' · ')));
     }
+    if(planning&&includeClasses)lines.push('Alat free_time tersedia. Hanya periksa jadwal kelas dan kalender pukul 08.00–20.00.');
     const last=turns[turns.length-1];
     if(last?.question && follow)lines.push('Tanya jawab sebelumnya',last.question,last.answer.slice(0,1500));
     return lines.join('\n');
@@ -138,7 +148,7 @@
     throw invalid;
   }
   async function ask(){
-    if(busy)return;
+    if(busy||plan.length)return;
     if(attachment){
       attach(undefined,attachment,question.trim());attachment=undefined;question='';return;
     }
@@ -146,16 +156,38 @@
     now=Date.now();
     edit=seed=undefined;
     if(context.length>14000){options=true;return}
+    const batch=planning&&!!board&&!!semester&&!android;
+    if(batch&&!profile.port&&!window.confirm('Kirim pertanyaan dan konteks pilihanmu ke '+profile.provider+' untuk menyusun rencana?'))return;
     const text=question.trim();
+    discardPlan();
     const payload=context;
     busy='Menunggu jawaban…';question=error='';proposal=undefined;options=false;
     pending=text;void scroll();
     try{
-      const raw=await invoke<string>('ai_setup',{request:{action:'agent',profile,question:text,context:payload}});
-      const parsed=JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));
+      const requestPlan=async(context:string)=>{
+        const raw=await invoke<string>('ai_setup',{request:{action:'agent',planning:batch,profile,question:text,context}});
+        return JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
+      };
+      let parsed=await requestPlan(payload);
+      if(!mounted)return;
+      if(batch&&parsed?.tool){
+        if(!includeClasses||!data||!semester||parsed.steps?.length)throw 'Periksa izin jadwal di Data yang dikirim.';
+        const slots=freeTime(parsed.tool,data,semester,local(now));
+        const expanded=payload+'\nHASIL free_time (jam kampus, 08.00–20.00, hanya jadwal kuliah dan kegiatan): '+slots;
+        if(expanded.length>14000)throw 'Kurangi konteks untuk memakai pencarian waktu kosong.';
+        if(!profile.port&&!window.confirm('Kirim juga hasil pencarian waktu kosong ke '+profile.provider+'? Ini memakai satu permintaan tambahan.\n'+slots))throw 'Pengiriman waktu kosong dibatalkan.';
+        busy='Memeriksa waktu kosong dan menyusun jawaban.';
+        parsed=await requestPlan(expanded);
+        if(parsed?.tool)throw 'Batas satu pemeriksaan jadwal tercapai. Persempit rentang tanggal.';
+      }
       if(typeof parsed?.answer!=='string'||!parsed.answer.trim())throw 'Jawaban kosong. Coba tanyakan lagi.';
       if(!mounted)return;
+      if(batch && board && semester){
+        plan=compilePlan(parsed.steps,board,semester,includeTasks,includeClasses);
+        selected=plan.map((_,i)=>i);
+      }
       turns=[...turns.slice(-39),{question:text,answer:parsed.answer}];
+      if(batch)return;
       if(parsed.proposal){
         const p=parsed.proposal;
         if(['deadline','create'].includes(p.kind))proposal=preview(p);
@@ -167,6 +199,23 @@
       }
     }catch(e){question=text;error=typeof e==='string'?e:'Format jawaban tidak dikenali. Coba lagi dengan model chat yang mendukung JSON.'}
     finally{busy=pending='';void scroll()}
+  }
+  async function commitPlan(reverse=false){
+    if(!semester||!board||busy||(reverse?!undo:!approved.length))return;
+    if(reverse&&!window.confirm('Batalkan rencana terakhir? Tugas dan kegiatan baru dari rencana itu akan dihapus.'))return;
+    const count=approved.length;
+    const request=reverse?{action:'undo',token:undo}:{action:'apply',steps:approved.map(item=>item.step),offset:board.offset_seconds};
+    busy=reverse?'Membatalkan rencana.':'Memeriksa dan menyimpan rencana.';
+    error='';
+    try{
+      const token=await invoke<string|null>('agent_plan',{semesterId:semester.id,request});
+      undo=token??'';
+      discardPlan();
+      const answer=reverse?'Rencana terakhir dibatalkan.':count+' langkah tersimpan. Pengingat sudah disesuaikan.';
+      turns=[...turns.slice(-39),{question:'',answer}];
+      if(mounted)await open();
+    }catch(e){error=typeof e==='string'?e:'Status belum diketahui. Periksa agenda sebelum mencoba lagi.'}
+    finally{busy='';void scroll()}
   }
   async function applyEdit(){
     if(!edit||!semester||busy)return;
@@ -186,6 +235,9 @@
 <section class="chat" aria-label="Agen akademik">
   <div class="toolbar">
     <h1>Agen akademik</h1>
+    {#if !android&&profile&&semester&&board}
+      <button class="flat mode" aria-pressed={planning} disabled={!!busy||!!plan.length} onclick={()=>{planning=!planning;options=false;proposal=edit=seed=undefined;input?.focus()}}>Rencana</button>
+    {/if}
     {#if profile}<button class="flat model" onclick={setup} disabled={!!busy}>{profile.model}</button>{/if}
     <button class="flat fresh" aria-label="Percakapan baru" title="Hapus percakapan sesi ini" onclick={reset} disabled={!!busy||!turns.length}><SquarePen size={19}/><span>Percakapan baru</span></button>
   </div>
@@ -224,6 +276,23 @@
       {#if pending}<p class="bubble">{pending}</p>{/if}
       {#if busy}<p role="status">{busy}</p>{/if}
       {#if error}<p role="alert" class="error">{error}</p>{/if}
+      {#if plan.length && semester}
+        <section class="proposal batch" aria-label="Pratinjau rencana">
+          <strong>Periksa rencana · {zones[semester.time_zone]}</strong>
+          <p>Belum disimpan. Pilih langkah yang ingin diterapkan.</p>
+          {#each plan as item,i}
+            <label><input type="checkbox" value={i} bind:group={selected} disabled={!!busy}/>
+              <span>{item.label}<small>{item.detail}</small></span>
+            </label>
+          {/each}
+          <div class="actions">
+            <button class="quiet" disabled={!!busy} onclick={discardPlan}>Abaikan</button>
+            <button class="primary" disabled={!!busy||!approved.length} onclick={()=>commitPlan()}>Terapkan {approved.length} langkah</button>
+          </div>
+        </section>
+      {:else if undo}
+        <button class="quiet" disabled={!!busy} onclick={()=>commitPlan(true)}>Batalkan rencana terakhir</button>
+      {/if}
       {#if edit||seed}
         <div class="proposal">
           <strong>{edit?.summary??'Periksa data kuliah'}</strong>
@@ -254,7 +323,7 @@
       {#if attachment}
         <div class="file"><span>{attachment.name} · Dibaca di perangkat</span><button type="button" class="quiet" onclick={()=>attachment=undefined}>Lepas</button></div>
       {/if}
-      {#if options&&profile}
+      {#if options&&profile&&!busy}
         <div class="options">
           <p>Periksa konteks yang akan dikirim bersama pertanyaanmu.</p>
           <label><input type="checkbox" bind:checked={includeTasks}/>Tugas aktif bila relevan</label>
@@ -266,13 +335,16 @@
         </div>
       {/if}
       {#if context.length>14000}<p>Kurangi pilihan di Data yang dikirim.</p>{/if}
+      {#if planning&&!attachment}
+        <small>Rencana · Buat tugas, ubah tenggat atau prioritas, dan tambah kegiatan. Maksimal 10 langkah.</small>
+      {/if}
       <div class="composer">
-        <textarea bind:this={input} placeholder={attachment?"Kelas atau catatan tambahan…":profile?"Tanya Mas Rudex…":"Lampirkan file atau atur AI…"} aria-label="Pertanyaan atau perintah" rows="2" maxlength="1000" bind:value={question} disabled={!!busy}
+        <textarea bind:this={input} placeholder={attachment?"Kelas atau catatan tambahan…":profile?"Tanya Mas Rudex…":"Lampirkan file atau atur AI…"} aria-label="Pertanyaan atau perintah" rows="2" maxlength="1000" bind:value={question} disabled={!!busy||!!plan.length}
           onkeydown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer: coarse)').matches){e.preventDefault();void ask()}}}></textarea>
         <div class="tools">
-          <button type="button" class="flat" disabled={!!busy} onclick={()=>picker.click()} aria-label="Lampirkan file"><Plus size={20}/></button>
-          {#if profile}<button type="button" class="flat" aria-expanded={options} disabled={!!busy} onclick={()=>options=!options}><SlidersHorizontal size={17}/>Data yang dikirim</button>{:else}<button type="button" class="flat" onclick={setup}>Atur AI</button>{/if}
-          <button aria-label="Kirim ke agen" disabled={!!busy||(!attachment&&(!profile||!question.trim()||context.length>14000))}><ArrowUp size={22}/></button>
+          <button type="button" class="flat" disabled={!!busy||!!plan.length} onclick={()=>picker.click()} aria-label="Lampirkan file"><Plus size={20}/></button>
+          {#if profile}<button type="button" class="flat" aria-expanded={options} disabled={!!busy||!!plan.length} onclick={()=>options=!options}><SlidersHorizontal size={17}/>Data yang dikirim</button>{:else}<button type="button" class="flat" onclick={setup}>Atur AI</button>{/if}
+          <button aria-label="Kirim ke agen" disabled={!!busy||!!plan.length||(!attachment&&(!profile||!question.trim()||context.length>14000))}><ArrowUp size={22}/></button>
         </div>
       </div>
       {#if profile}<small>{profile.provider} · {profile.model} · {follow && turns[turns.length-1]?.question?'Tanya jawab terakhir disertakan':'Hanya pesan ini dan data pilihanmu'}</small>{:else}<small>Lampirkan jadwal atau kalender untuk mulai tanpa AI.</small>{/if}
@@ -304,6 +376,12 @@
   .bubble {width:fit-content;max-width:85%;margin:14px 0 30px auto;background:var(--hover);padding:12px 17px;border-radius:18px 18px 4px 18px}
   .author {font-weight:600}
   .reply {line-height:1.7;margin-bottom:28px}
+  .mode[aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
+  .batch label {display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+  .batch small {display:block;color:var(--soft);font-weight:400;margin-top:4px}
+  .batch input {flex:none;width:17px;height:17px;min-height:0;accent-color:var(--accent)}
+  .batch .actions {margin-top:12px;justify-content:flex-end;flex-wrap:wrap}
+  form>small:first-child {text-align:left;margin:0 0 8px}
   .proposal {border-left:2px solid var(--accent);padding-left:16px}
   .options {max-height:28dvh;overflow:auto;padding:10px;font-size:0.875rem}
   .options label {display:flex;gap:10px;align-items:center;min-height:42px}

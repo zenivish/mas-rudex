@@ -3,15 +3,16 @@
   "private": true,
   "license": "MIT",
   "repository": "github:zenivish/mas-rudex",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "audit:deps": "npm audit --audit-level=low && node scripts/audit-rust.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "build": "npm run check && vite build",
     "tauri": "tauri",
     "release:windows": "pwsh -NoProfile -File scripts/release-windows.ps1",
-    "test:node": "node --test scripts/agenda.test.mjs scripts/campus.test.mjs scripts/map.test.mjs",
+    "test:node": "node --test scripts/planner.test.mjs scripts/agenda.test.mjs scripts/campus.test.mjs scripts/map.test.mjs",
     "test": "cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "dependencies": {

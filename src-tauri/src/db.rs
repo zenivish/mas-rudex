@@ -22,14 +22,17 @@ pub(crate) fn db_error(err: rusqlite::Error) -> String {
 }
 
 pub fn open(path: &Path) -> Result<Connection, String> {
-    let mut db = Connection::open(path).map_err(db_error)?;
+    prepare(Connection::open(path).map_err(db_error)?)
+}
+
+pub(crate) fn prepare(mut db: Connection) -> Result<Connection, String> {
     db.pragma_update(None, "foreign_keys", true)
         .map_err(db_error)?;
     // Hindari kunci tulis saat skema sudah sesuai. migrate memeriksa ulang di dalam transaksi.
-    let version: usize = db
+    let version: u32 = db
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(db_error)?;
-    if version != MIGRATIONS.len() {
+    if version as usize != MIGRATIONS.len() {
         migrate(&mut db, MIGRATIONS)?;
     }
     Ok(db)
@@ -39,15 +42,15 @@ fn migrate(db: &mut Connection, scripts: &[&str]) -> Result<(), String> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(db_error)?;
-    let version: usize = tx
+    let version: u32 = tx
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .map_err(db_error)?;
-    if version > scripts.len() {
+    if version as usize > scripts.len() {
         return Err("Data ini berasal dari versi yang lebih baru. Perbarui Mas Rudex.".into());
     }
-    for (index, script) in scripts.iter().enumerate().skip(version) {
+    for (index, script) in scripts.iter().enumerate().skip(version as usize) {
         tx.execute_batch(script).map_err(db_error)?;
-        tx.pragma_update(None, "user_version", index + 1)
+        tx.pragma_update(None, "user_version", (index + 1) as i64)
             .map_err(db_error)?;
     }
     if version < 4 && scripts.len() >= 4 {
@@ -117,8 +120,8 @@ pub(crate) fn write_semester(
                    WHEN 'Asia/Makassar' THEN '+8 hours' ELSE '+9 hours' END) NOT BETWEEN ?3 AND ?4))",
             params![key,data.time_zone,data.starts_on,data.ends_on], |row| row.get(0)
         ).map_err(db_error)?;
-        if tx.query_row("SELECT EXISTS(SELECT 1 FROM academic_events WHERE semester_id=?1 AND (starts_on<?2 OR ends_on>?3))",params![key,data.starts_on,data.ends_on],|r|r.get::<_,bool>(0)).map_err(db_error)? {
-            return Err("Rentang semester harus mencakup semua kegiatan kalender.".into());
+        if tx.query_row("SELECT EXISTS(SELECT 1 FROM academic_events WHERE semester_id=?1 AND (starts_on<date(?2, '-'||?4||' days') OR ends_on>date(?3, '+'||?4||' days')))",params![key,data.starts_on,data.ends_on,EVENT_MARGIN],|r|r.get::<_,bool>(0)).map_err(db_error)? {
+            return Err("Ada kegiatan terlalu jauh dari rentang kuliah. Periksa kalender.".into());
         }
         if locked {
             return Err("Pertahankan zona waktu dan pastikan rentang semester mencakup semua tanggal pertemuan, termasuk tanggal asal.".into());
@@ -282,7 +285,7 @@ fn write(result: rusqlite::Result<usize>, constraint: &str) -> Result<(), String
     }
 }
 
-#[derive(Deserialize, Serialize, Debug)]
+#[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct Event {
     pub title: String,
     pub starts_on: String,
@@ -290,6 +293,7 @@ pub struct Event {
     #[serde(default)]
     pub holiday: bool,
 }
+const EVENT_MARGIN: i64 = if cfg!(windows) { 90 } else { 0 };
 impl Event {
     pub fn validate(&self, semester: &Semester) -> Result<(), String> {
         let first = crate::academics::date(&self.starts_on)?;
@@ -297,11 +301,11 @@ impl Event {
         if self.title.trim().is_empty()
             || self.title.chars().count() > 120
             || first > last
-            || self.starts_on < semester.starts_on
-            || self.ends_on > semester.ends_on
+            || (crate::academics::date(&semester.starts_on)? - first).whole_days() > EVENT_MARGIN
+            || (last - crate::academics::date(&semester.ends_on)?).whole_days() > EVENT_MARGIN
         {
             return Err(
-                "Periksa nama dan tanggal kegiatan. Pilih rentang di dalam semester.".into(),
+                "Periksa nama dan tanggal kegiatan. Kegiatan terlalu jauh dari rentang kuliah atau tanggal tidak valid.".into(),
             );
         }
         Ok(())

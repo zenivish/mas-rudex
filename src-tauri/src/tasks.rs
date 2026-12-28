@@ -62,8 +62,8 @@ pub struct TaskSummary {
     pub status: String,
     pub remaining_minutes: Option<i64>,
     pub slack_minutes: Option<i64>,
-    pub steps: usize,
-    pub done: usize,
+    pub steps: u32,
+    pub done: u32,
 }
 
 #[derive(Serialize, Debug)]
@@ -93,8 +93,9 @@ pub(crate) fn save(
         _ => {}
     }
     if let Some(due) = task.due_at {
-        use chrono::Datelike;
-        let year = chrono::DateTime::from_timestamp(due, 0).map(|time| time.year());
+        let year = time::OffsetDateTime::from_unix_timestamp(due)
+            .ok()
+            .map(|time| time.year());
         if !matches!(year, Some(1..=9999)) || due % 60 != 0 {
             return Err("Periksa tanggal dan jam tenggat.".into());
         }
@@ -134,6 +135,7 @@ pub(crate) fn save(
         (SELECT coalesce(max(position)+1,0) FROM checklist_items WHERE task_id=?2) WHERE task_id=?2",
         params![count,id]).map_err(db_error)?;
     for (position, item) in task.checklist.into_iter().enumerate() {
+        let position = position as i64;
         let label = item.label.trim();
         if label.is_empty() || label.chars().count() > 200 {
             return Err("Isi tiap langkah dengan 1 sampai 200 karakter.".into());
@@ -394,6 +396,8 @@ pub fn board(
                     .map_err(db_error)?;
             }
             Change::Delete { id } => {
+                #[cfg(windows)]
+                crate::bin_data::archive(&tx, &id)?;
                 tx.execute("DELETE FROM tasks WHERE id=?1", [id])
                     .map_err(db_error)?;
             }

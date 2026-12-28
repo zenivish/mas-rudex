@@ -36,6 +36,8 @@ try {
         timestampUrl = 'http://timestamp.digicert.com'
         tsp = $true
     } } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $config -Encoding ascii
+    npm.cmd run audit:deps
+    if ($LASTEXITCODE) { throw "Audit dependensi belum lulus." }
     npm.cmd run tauri -- build --ci --bundles nsis --config $config
     if ($LASTEXITCODE) { throw 'Build atau penandatanganan gagal.' }
 } finally {

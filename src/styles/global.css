@@ -157,3 +157,16 @@ svg[viewBox="0 0 512 260"] {filter:grayscale(1)}
   dialog[open] {animation:appear 140ms ease-out}
   @keyframes appear {from {opacity:0;transform:translateY(4px)}}
 }
+
+:root[data-font=system], :root[data-font=system] :is(.brand,h1,h2) { font-family:system-ui,sans-serif }
+@media (min-width: 760px) {
+  :root[data-density=compact] .bar { min-height:60px }
+  :root[data-density=compact] main { padding-block:18px 30px }
+  :root[data-density=compact] h1 { font-size:clamp(1.85rem,3vw,2.6rem) }
+  :root[data-density=compact] h2 { font-size:1.45rem }
+  :root[data-density=compact] fieldset { gap:13px; margin-top:16px }
+  :root[data-density=compact] :is(button.quiet,button.primary,select,input:not([type=checkbox],[type=radio],[type=color],[type=range])) {
+    min-height:36px; padding-block:6px
+  }
+  :root[data-density=compact] .entry .row { padding-block:8px }
+}

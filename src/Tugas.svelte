@@ -1,4 +1,6 @@
 <script lang="ts">
+  import {android} from "./lib/device";
+  import {Trash2} from "@lucide/svelte";
   import { onMount, tick } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { zones, type Semester } from './lib/api/semesters';
@@ -230,11 +232,12 @@
     void request({action:'save',data},draft?'Draf tersimpan.':'Tugas tersimpan.');
   }
 
-  function remove() {
-    if (form.id && window.confirm('Hapus “'+form.title+'” beserta laporan, langkah dan riwayat asistennya?')) {
-      void request({action:'delete',id:form.id},'Tugas dihapus.');
+  function discard(id:string,title:string){
+    if(window.confirm(android?'Hapus “'+title+'” beserta laporan, langkah dan riwayat asistennya?':'Pindahkan “'+title+'” ke Sampah? Kamu bisa memulihkannya di Data dan cadangan.')){
+      void request({action:'delete',id},android?'Tugas dihapus.':'Tugas dipindahkan ke Sampah.');
     }
   }
+  function remove(){if(form.id)discard(form.id,form.title)}
 
   function addSteps(labels:string[]){
     const seen=new Set(form.checklist.map(i=>i.label.trim().toLowerCase()));
@@ -353,6 +356,9 @@
               {task.due_at!==null?localDate(task.due_at).toISOString().slice(11,16):''}
             </span>
           </button>
+          {#if !android}
+            <button class="link trash" disabled={busy} aria-label={'Hapus '+task.title} title="Pindahkan ke Sampah" onclick={()=>discard(task.id,task.title)}><Trash2 size={16}/></button>
+          {/if}
         </div>
       {/each}
       {#if lastPage}<div class="bottom">{@render pager()}</div>{/if}
@@ -518,6 +524,7 @@
   .compact {position:absolute;width:1px;height:1px;overflow:hidden;padding:0;min-height:0;clip-path:inset(50%)}
   .when {color:var(--soft);font-size:1.0625rem;margin:14px 0 6px;font-weight:550}
   .entry+.when {border-top:1px solid var(--line);padding-top:15px}
+  .trash {flex:none;width:34px;min-height:34px;color:var(--soft)}
   .entry {gap:0;border-radius:7px}
   .chosen {background:var(--hover)}
   .entry:hover {background:var(--panel)}

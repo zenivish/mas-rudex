@@ -28,6 +28,10 @@ Untuk perubahan antarmuka, coba navigasi keyboard dan layar sempit. Untuk impor 
 
 ## Rilis Windows
 
+Untuk rilis resmi lewat SignPath Foundation, ikuti [panduan GitHub Actions](SIGNPATH.md) dan [Code signing policy](../CODE_SIGNING.md). Sebelum program aktif, gunakan mode manual untuk menguji build tanpa sertifikat.
+
+### Sertifikat lokal terpisah
+
 Pakai PowerShell 7, Windows SDK dengan SignTool, dan sertifikat *code signing* dari penerbit tepercaya. Sertifikat beserta akses kunci privatnya harus tersedia di `Cert:\CurrentUser\My`. Pilih sertifikat lewat thumbprint. Jangan simpan kunci atau sandi di repo.
 
 ```powershell

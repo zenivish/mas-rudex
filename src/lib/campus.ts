@@ -46,14 +46,25 @@ export function timetable(items:Cell[],section:string){
   if(draft.courses.length)return draft;
 }
 
+const activities:[RegExp,string][]=[
+  [/libur(?:an)? (?:akhir |antar |antar-)?semester|libur akhir kuliah/i,'Libur akhir semester'],
+  [/libur idul fitri/i,'Libur Idul Fitri'],[/cuti bersama/i,'Cuti bersama'],
+  [/remedi|ujian (?:ulang|perbaikan)/i,'Pekan remedial'],
+  [/pekan tenang|minggu tenang/i,'Pekan tenang'],
+  [/\bUTS\b|ujian tengah semester/i,'UTS'],[/\bUAS\b|ujian akhir semester/i,'UAS'],
+  [/perubahan KRS|revisi KRS/i,'Perubahan KRS'],[/\bKRS\b/i,'Pengisian KRS'],
+  [/\bUKT\b/i,'Pembayaran UKT'],[/registrasi|daftar ulang/i,'Registrasi'],
+  [/\bKHS\b/i,'Penerbitan KHS'],[/pengumuman nilai/i,'Pengumuman nilai'],[/yudisium/i,'Yudisium']
+];
+function academicTitle(label:string){return activities.find(([pattern])=>pattern.test(label))?.[1]}
 type Word=[number,number,string];
 const months=['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'];
 const weekday=/^(mgg|sen|sel|sei|rab|kam|jum|sab)$/i;
 function parseDate(words:string[],fallbackYear?:number,pairedMonth?:number){
   const day=Number(words[1]);
   const month=months.indexOf(words[2]?.slice(0,3).toLowerCase())+1||pairedMonth;
-  const yearText=words.slice(2).join('').match(/['’](\d\d)/);
-  const year=yearText?2000+Number(yearText[1]):fallbackYear;
+  const yearText=words.slice(2).join(' ').replace(/(['’]) +/g,'$1').match(/(?:['’](\d\d)|\b(20\d\d)\b)/);
+  const year=yearText?(yearText[2]?Number(yearText[2]):2000+Number(yearText[1])):fallbackYear;
   if(!day||!month||!year)return '';
   const d=new Date(Date.UTC(year,month-1,day));
   const expected=['mgg','sen','sel','rab','kam','jum','sab'].indexOf(words[0]?.toLowerCase().replace('sei','sel'));
@@ -63,7 +74,7 @@ function parseDate(words:string[],fallbackYear?:number,pairedMonth?:number){
 // Read the two semester columns independently. Reject uncertain dates instead
 // of silently turning an OCR error into an entire semester of wrong meetings.
 export function calendar(words:Word[]):Draft[]{
-  const headings=words.filter(w=>/^kuliah$/i.test(w[2])).sort((a,b)=>a[0]-b[0]);
+  const headings=words.filter(w=>/^kuliah$/i.test(w[2])&&words.some(s=>/^semester$/i.test(s[2])&&Math.abs(s[1]-w[1])<12&&Math.abs(s[0]-w[0])<300)).sort((a,b)=>a[0]-b[0]);
   if(headings.length!==2)return [];
   const width=headings[1][0]-headings[0][0];
   if(width<100 || Math.abs(headings[1][1]-headings[0][1])>width*.02)return [];
@@ -107,14 +118,26 @@ export function calendar(words:Word[]):Draft[]{
     if(!start||start>end)continue;
     draft.starts_on=start;draft.ends_on=end;
     const add=(title:string,starts_on:string,ends_on:string,holiday:boolean)=>{
-      if(starts_on>=start && ends_on<=end && starts_on<=ends_on)draft.events!.push({title,starts_on,ends_on,holiday});
+      const margin=90*86400000;
+      if(!starts_on||!ends_on||starts_on>ends_on||Date.parse(starts_on)<Date.parse(start)-margin||Date.parse(ends_on)>Date.parse(end)+margin)return;
+      if(!draft.events!.some(e=>e.title===title&&e.starts_on===starts_on))draft.events!.push({title,starts_on,ends_on,holiday});
     };
     for(const r of lines){
       const label=r.map(w=>w[2]).join(' ');
-      const title=/\bUTS\b/i.test(label)?'UTS':/\bUAS\b/i.test(label)?'UAS':/libur idul fitri/i.test(label)?'Libur Idul Fitri':'';
+      const title=academicTitle(label);
       if(!title)continue;
-      const [a,b]=pair(r,year,true);
-      if(a&&b)add(title,a,b,title.startsWith('Libur'));
+      const positions=dates(r);
+      const match=(y:number)=>{
+        if(positions.length===1){
+          const d=parseDate(r.slice(positions[0],positions[0]+5).map(w=>w[2]),y);
+          return [d,d];
+        }
+        return pair(r,y,true);
+      };
+      const range=[year,Number(start.slice(0,4)),year+1,year-1].map(match)
+        .find(([a,b])=>a&&b&&a<=b&&Date.parse(a)>=Date.parse(start)-90*86400000&&Date.parse(b)<=Date.parse(end)+90*86400000);
+      if(range)add(title,range[0],range[1],/^(Libur|Cuti)/.test(title));
+      else draft.notes.push('Periksa tanggal '+title+' yang belum terbaca.');
     }
     if(holidayHeader && left){
       for(const row of rows.slice(rows.indexOf(holidayHeader)+1)){
@@ -123,11 +146,45 @@ export function calendar(words:Word[]):Draft[]{
         if(a==null)continue;
         const date=parseDate(line.slice(a,a+4).map(w=>w[2]));
         const label=line.slice(a+4).map(w=>w[2]).join(' ');
-        if(date&&label)add(label,date,date,true);
+        if(date&&label&&date>=start&&date<=end)add(label,date,date,true);
       }
     }
-    draft.notes.push('Periksa tanggal kuliah, ujian dan libur dari hasil OCR. Kegiatan administrasi tidak diimpor.');
+    draft.notes.push('Periksa kegiatan dan tanggal hasil pemindaian. Tambahkan baris yang terlewat sebelum menyimpan.');
     drafts.push(draft);
   }
   return drafts;
+}
+
+// One activity per line. Never infer a missing year from the current date.
+export function calendarText(text:string){
+  const draft=emptyDraft();
+  const monthPattern='(jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|agu(?:stus)?|sep(?:tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?)';
+  const period=new RegExp('\\b(?:(\\d{1,2})(?: +'+monthPattern+')?(?: +(20\\d{2}))? *(?:[-–—]|s[.]?d[.]?|sampai) *)?(\\d{1,2}) +'+monthPattern+' +(20\\d{2})\\b','i');
+  const date=(d:string,m:string,y:string)=>{
+    const value=Date.UTC(+y,months.indexOf(m.toLowerCase().slice(0,3)),+d);
+    return new Date(value).getUTCDate()===+d?new Date(value).toISOString().slice(0,10):'';
+  };
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.replace(/\s+/g,' ').trim();
+    const title=academicTitle(line);
+    if(!title)continue;
+    const match=period.exec(line);
+    if(!match||period.test(line.slice(match.index+match[0].length))){
+      draft.notes.push('Periksa tanggal '+title+' secara manual.');
+      continue;
+    }
+    const [,d1,m1,y1,d2,m2,y2]=match;
+    const starts_on=date(d1||d2,m1||m2,y1||y2);
+    const ends_on=date(d2,m2,y2);
+    if(!starts_on||!ends_on||starts_on>ends_on){
+      draft.notes.push('Rentang '+title+' belum valid.');
+      continue;
+    }
+    if(!draft.events!.some(e=>e.title===title&&e.starts_on===starts_on)){
+      draft.events!.push({title,starts_on,ends_on,holiday:/^(Libur|Cuti)/.test(title)});
+    }
+  }
+  if(!draft.events!.length)throw 'Tidak ada kegiatan yang dikenali. Coba satu baris per kegiatan, misalnya Pekan remedial 12–16 Januari 2027.';
+  draft.notes.push('Periksa semua baris dan pilih semester tujuan. Tanggal kuliah tidak dihitung dari kegiatan.');
+  return draft;
 }

@@ -29,6 +29,9 @@
   let model=$state('');
   let models=$state.raw<string[]>([]);
   type Probes=Record<number,{provider:Provider;models?:string[];error?:string}>;
+  let guide=$state(false);
+  let route=$state<'ollama'|'lmstudio'|'cloud'>('ollama');
+  let step=$state(1);
   let detected=$state.raw<Probes>();
   let saved=$state<Summary|null>(null);
   let busy=$state('');
@@ -38,7 +41,7 @@
   let ready=$derived(cloud?!!key.trim():port!==undefined && Number.isInteger(port) && port>0 && port<=65535);
   let localPort=$derived(stage==='saved'?saved?.port:port);
   let selector=$state<HTMLSelectElement>();
-  let step=$derived(stage==='pick'?1:stage==='setup'?2:3);
+  let progress=$derived(guide?step:stage==='pick'?1:stage==='setup'?2:3);
 
   function clear(){
     selected=undefined;
@@ -69,6 +72,7 @@
 
   export function open(){
     clear();
+    guide=false;step=1;
     detected=undefined;
     cloud=unreadable=false;
     saved=null;
@@ -159,21 +163,56 @@
 
 <dialog bind:this={dialog} aria-labelledby="ai-title" oncancel={e=>{if(busy)e.preventDefault()}} onclose={()=>{clear();changed()}}>
   <div class="top">
-    <span class="meta">{stage==='saved'||stage==='remove'?'Pengaturan AI':'Langkah '+step+' dari 3'}</span>
+    <span class="meta">{stage==='saved'||stage==='remove'?'Pengaturan AI':'Langkah '+progress+' dari 3'}</span>
     <button class="quiet close" aria-label="Tutup" disabled={!!busy} onclick={()=>dialog.close()}>
       <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg>
     </button>
   </div>
-  <h2 id="ai-title" bind:this={heading} tabindex="-1">{stage==='pick'?'Pilih penyedia AI':stage==='setup'?'Atur '+config?.name:stage==='review'?'Uji koneksi':stage==='remove'?'Hapus profil AI?':'Profil AI'}</h2>
+  <h2 id="ai-title" bind:this={heading} tabindex="-1">{guide?'Panduan pemasangan AI':stage==='pick'?'Pilih penyedia AI':stage==='setup'?'Atur '+config?.name:stage==='review'?'Uji koneksi':stage==='remove'?'Hapus profil AI?':'Profil AI'}</h2>
   {#if stage!=='saved' && stage!=='remove'}
-    <div class="steps" aria-hidden="true">{#each [1,2,3] as i}<i class={{done:i<=step}}></i>{/each}</div>
+    <div class="steps" aria-hidden="true">{#each [1,2,3] as i}<i class={{done:i<=progress}}></i>{/each}</div>
   {/if}
   {#if error}<p role="alert" class="error" tabindex="-1">{error}</p>
   {:else if busy || notice}<p class="message" role="status">{busy||notice}</p>{/if}
 
   {#if unreadable && stage!=='remove'}
     {#if !busy}<button class="quiet go" onclick={()=>show('remove')}>Hapus profil</button>{/if}
+  {:else if stage==='pick' && guide && !android}
+    <p aria-live="polite">{step===1?'Pilih metode':step===2?(route==='cloud'?'Siapkan kunci API':'Pasang '+providers[route].name):'Uji koneksi'}</p>
+    {#if step===1}
+      <label>Pilih cara menjalankan AI
+        <select bind:value={route}>
+          <option value="ollama">Ollama · lokal lewat terminal</option>
+          <option value="lmstudio">LM Studio · lokal lewat aplikasi</option>
+          <option value="cloud">Cloud · dengan kunci API</option>
+        </select>
+      </label>
+      <p>{route==='cloud'?'Pesan dan lampiran yang kamu pilih dikirim ke penyedia. Periksa tarif dan batas pemakaian akun API.':'Siapkan internet untuk mengunduh aplikasi dan model. Untuk laptop RAM 16 GB, mulai dengan model chat kecil 2–4B. Pilih model lokal agar bisa dipakai offline.'}</p>
+    {:else if step===2}
+      {#if route==='ollama'}
+        <p>Unduh pemasang Windows dari <code>ollama.com/download</code>, pasang dan buka Ollama. Di PowerShell baru, jalankan perintah berikut.</p>
+        <code>ollama pull llama3.2:3b</code>
+        <p>Tunggu sampai selesai. Jalankan <code>ollama list</code> dan pastikan model muncul. Biarkan Ollama berjalan di port 11434.</p>
+      {:else if route==='lmstudio'}
+        <p>Pasang aplikasi Windows dari <code>lmstudio.ai</code>. Di Discover, unduh model chat Instruct berformat GGUF. Muat model ke memori.</p>
+        <p>Buka Developer, jalankan server lokal di port 1234. Gunakan alamat 127.0.0.1 dan jangan aktifkan akses jaringan luar.</p>
+      {:else}
+        <p>Buka halaman penyedia pilihanmu, masuk dan buat kunci API pribadi. Simpan di tempat aman dan jangan tempel di percakapan.</p>
+        {#each Object.values(providers).filter(p=>!p.port) as provider}
+          <p>{provider.name} · <code>{provider.hint}</code></p>
+        {/each}
+      {/if}
+    {:else}
+      <p>{route==='cloud'?'Pilih penyedia, tempel kunci API dan klik Ambil daftar model.':'Klik Deteksi AI lokal lalu pilih server dan model chat yang tadi disiapkan.'} Pilih Lanjut lalu Uji dan simpan. Tes mengirim “Balas OK.”</p>
+      <p>{route==='cloud'?'Jika ditolak, periksa kunci, izin model dan kuota API.':'Jika tidak terdeteksi, periksa port dan jalankan ulang server. Jika daftar kosong, pastikan model telah diunduh dan dimuat.'}</p>
+      <p>Setelah tersambung, buka Agen AI dan coba kirim pesan. Untuk membaca gambar lewat AI, pilih model yang mendukung gambar.</p>
+    {/if}
+    <div class="actions">
+      <button class="quiet" onclick={()=>{if(step===1)guide=false;else step--}}>{step===1?'Tutup panduan':'Kembali'}</button>
+      <button class="primary" onclick={()=>{if(step<3)step++;else{guide=false;cloud=route==='cloud';if(!cloud)detect()}}}>{step<3?'Berikutnya':route==='cloud'?'Pilih penyedia':'Deteksi AI lokal'}</button>
+    </div>
   {:else if stage==='pick'}
+    {#if !android}<button class="quiet" disabled={!!busy} onclick={()=>{guide=true;step=1}}>Panduan pemasangan AI</button>{/if}
     <p>{saved?'Profil lama tetap dipakai sampai koneksi baru berhasil.':'AI opsional. Pencatatan manual tetap bisa dipakai tanpa menghubungkan penyedia.'}</p>
     <div class="switch" role="group" aria-label="Lokasi AI">
       <button class="quiet" aria-pressed={!cloud} disabled={!!busy} onclick={()=>{cloud=false;notice=error=''}}>

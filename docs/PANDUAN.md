@@ -45,7 +45,7 @@ Buka **Mata kuliah** atau **Semester**, pilih **Hapus** di baris yang sesuai, la
 
 - Secara bawaan tugas berubah menjadi draf tanpa kelas, tenggat atau status pengumpulan. Checklist, estimasi, riwayat asisten dan laporan tetap tersimpan.
 - Jika centang simpan draf dilepas, seluruh tugas dalam pilihan beserta isinya ikut dihapus. Menghapus semester aktif tidak otomatis mengaktifkan semester lain.
-- Sebelum menghapus, aplikasi menyimpan satu cadangan JSON lokal. Penghapusan dibatalkan jika pembuatan cadangan gagal, termasuk jika melebihi batas 32 MiB. Untuk memulihkan **seluruh data** ke kondisi sebelum penghapusan terakhir, buka **Data dan cadangan → Buka salinan penghapusan**. Ekspor dahulu bila ingin menyimpan perubahan yang lebih baru.
+- Sebelum menghapus, aplikasi menyimpan satu cadangan lokal. Penghapusan dibatalkan jika pembuatan cadangan gagal, termasuk jika melebihi batas 32 MiB. Untuk memulihkan **seluruh data** ke kondisi sebelum penghapusan terakhir, buka **Data dan cadangan → Buka salinan penghapusan**. Ekspor dahulu bila ingin menyimpan perubahan yang lebih baru.
 
 ## Agenda harian dan navigasi
 
@@ -129,13 +129,25 @@ Di **Hari ini**, ikuti panduan awal untuk membuat semester, menambahkan mata kul
 
 Pintasan berlaku di jendela Mas Rudex. Tutup dialog yang terbuka sebelum memakai pintasan lain.
 
+## Kunci aplikasi
+
+1. Tutup versi lain Mas Rudex. Buka **Data dan cadangan → Ekspor terenkripsi** dan simpan satu salinan di luar perangkat. Pastikan file bisa dibuka lewat **Impor JSON**, periksa ringkasannya lalu pilih **Batal**.
+2. Pilih **Aktifkan kunci**. Masukkan kata sandi aplikasi minimal 12 karakter, ulangi, lalu pilih **Simpan**. Pakai kata sandi yang berbeda dari kata sandi ekspor. Simpan keduanya di pengelola kata sandi.
+3. Pilih **Kunci sekarang** saat meninggalkan perangkat. Mas Rudex juga meminta kata sandi saat dibuka lagi, setelah aplikasi disembunyikan, atau setelah sekitar 5 menit tanpa aktivitas.
+
+Kunci melindungi database dan cadangan internal. Versi lama tidak bisa membuka database terkunci. Periksa peringatan bila ada cadangan lama yang gagal dienkripsi. Mode terkunci memuat database di memori dengan batas 128 MiB. Pengingat yang sudah dijadwalkan di sistem tetap bisa muncul. Aplikasi menyegarkan jadwal saat kunci dibuka.
+
+**Ubah kata sandi** dan **Matikan kunci** memerlukan kata sandi aplikasi saat ini. Mematikan kunci membuat database dan cadangan internal bisa dibaca tanpa kata sandi. File ekspor tetap memakai kata sandi saat file dibuat.
+
+**Kalau lupa kata sandi aplikasi**, data terkunci tidak bisa dipulihkan lewat pengelola Mas Rudex. Gunakan ekspor yang kata sandinya masih kamu simpan di instalasi baru atau perangkat lain. Jangan hapus data lama sebelum memeriksa hasil pemulihan.
+
 ## Cadangan dan pindah laptop
 
 Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rudex menyalin semua semester, termasuk arsip, mata kuliah, dosen, ruangan, jadwal, kegiatan kalender, tugas beserta checklist, pengingat, riwayat asisten, serta laporan dan template DOCX yang disimpan. Tema tersimpan di perangkat masing-masing.
 
 - **Cadangkan** menyimpan satu salinan manual di perangkat ini. **Perbarui** mengganti salinan manual setelah konfirmasi. Untuk memakainya, pilih **Pulihkan**.
-- **Ekspor JSON** menghasilkan file baru di folder Unduhan. Simpan salinan di tempat pribadi di luar laptop. File berisi teks tanpa enkripsi, termasuk kontak dosen, isi catatan, pertanyaan dan jawaban asisten.
-- **Impor JSON** membaca file Mas Rudex dengan format `mas-rudex/3`, `mas-rudex/2` atau `mas-rudex/1` hingga 32 MiB. Pilih file, periksa waktu pembuatan, semester aktif dan jumlah data, lalu pilih **Batal** atau **Ganti data dan pulihkan**. Untuk pemindahan, pindahkan file ekspor secara manual ke laptop tujuan.
+- **Ekspor terenkripsi** menyimpan file JSON baru dengan kata sandi minimal 12 karakter. Di Windows, buka folder Unduhan. Di Android, pilih lokasi penyimpanan. Tanpa kata sandi ekspor, file tidak bisa dipulihkan. File JSON lama tetap tidak terenkripsi.
+- **Impor JSON** membaca ekspor terenkripsi hingga 45 MiB dan JSON lama tanpa kata sandi. Isi cadangan dibatasi 32 MiB dengan format `mas-rudex/1` sampai `mas-rudex/5`. Masukkan kata sandi ekspor bila diminta. Pilih file, periksa waktu pembuatan, semester aktif dan jumlah data, lalu pilih **Batal** atau **Ganti data dan pulihkan**. Untuk pemindahan, pindahkan file ekspor secara manual ke laptop tujuan.
 
 **Pemulihan mengganti seluruh data kuliah di perangkat tujuan.** Perubahan dari dua perangkat tidak digabung. Sebelum menyelesaikan pemulihan, aplikasi menyimpan salinan otomatis dari data lama. Jika salah pilih file, segera buka **Data → Sebelum pemulihan terakhir → Buka salinan**. Salinan otomatis diganti pada pemulihan berikutnya. Jika punya data penting di kedua laptop, ekspor dari keduanya dahulu.
 

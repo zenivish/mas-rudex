@@ -5,9 +5,9 @@ use crate::{
     schedule::{self, Plan},
     tasks::{self, Item, Task},
 };
-use chrono::NaiveDateTime;
 use rusqlite::{params, Connection, TransactionBehavior};
 use serde::{Deserialize, Serialize};
+use time::{macros::format_description, PrimitiveDateTime};
 use uuid::Uuid;
 
 #[derive(Default, Serialize, Deserialize)]
@@ -253,7 +253,7 @@ pub fn save(
                 let first = date(&slot.day)?;
                 let until = slot.weekly.then(|| sem.ends_on.clone());
                 let expected = if slot.weekly {
-                    ((date(&sem.ends_on)? - first).num_days() / 7 + 1).max(0) as usize
+                    ((date(&sem.ends_on)? - first).whole_days() / 7 + 1).max(0) as usize
                 } else {
                     1
                 };
@@ -283,7 +283,7 @@ pub fn save(
                             return Err("Jadwal berubah. Buka ulang pratinjau revisi.".into());
                         }
                         let day = date(&old.day)?
-                            .checked_add_signed(delta)
+                            .checked_add(delta)
                             .ok_or("Tanggal revisi tidak valid.")?;
                         plans.push(Plan {
                             id: old.id,
@@ -325,9 +325,12 @@ pub fn save(
                     .as_ref()
                     .filter(|_| course.is_some())
                     .ok_or("Pilih mata kuliah jika tugas punya tenggat.")?;
-                let dt = NaiveDateTime::parse_from_str(&work.due, "%Y-%m-%dT%H:%M")
-                    .map_err(|_| "Periksa tanggal dan jam tenggat.")?;
-                Some(dt.and_utc().timestamp() - schedule::offset(sem))
+                let dt = PrimitiveDateTime::parse(
+                    &work.due,
+                    format_description!("[year]-[month]-[day]T[hour]:[minute]"),
+                )
+                .map_err(|_| "Periksa tanggal dan jam tenggat.")?;
+                Some(dt.assume_utc().unix_timestamp() - schedule::offset(sem))
             };
             let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM tasks WHERE course_id IS ?1 AND trim(title)=?2 COLLATE NOCASE AND due_at IS ?3)", params![course,work.title.trim(),due_at],|r|r.get(0)).map_err(db_error)?;
             if exists {

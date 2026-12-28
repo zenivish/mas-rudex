@@ -136,6 +136,11 @@ export async function readSource(file:File,asImage=false,local=false,selected=0)
       }
     }finally{await job.destroy()}
   }else throw 'Pilih PDF, PNG, JPG, WebP, TXT, CSV atau TSV.';
+  if(local&&!asImage&&images.length===1&&file.type.startsWith('image/')&&!/Android/i.test(navigator.userAgent)){
+    const words=await invoke<[number,number,string][]>('read_scan',{image:images[0]}).catch(()=>[]);
+    const drafts=calendar(words);
+    if(drafts.length)return {text:'Kalender',images,drafts};
+  }
   if(text.length>16000)throw 'Teks lebih dari 16.000 karakter. Pilih bagian yang diperlukan.';
   if(!text.trim()&&!images.length)throw 'Tidak ada teks atau gambar yang terbaca.';
   return {text:text.trim(),images};

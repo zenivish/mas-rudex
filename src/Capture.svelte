@@ -1,4 +1,6 @@
 <script lang="ts">
+  import {android} from './lib/device';
+  import {calendarText} from './lib/campus';
   import {tick} from 'svelte';
   import {invoke} from '@tauri-apps/api/core';
   import {zones,type Semester,type Input} from './lib/api/semesters';
@@ -147,7 +149,7 @@
       original={...info};
       draft=data;
       if(!info.ends_on)duration();
-      target=active?(data.label&&data.label.toLowerCase()!==active.label.toLowerCase()?'new':data.starts_on&&!hasCourses?'update':'active'):hasCourses||data.starts_on||data.label||data.weeks?'new':'draft';
+      target=!active&&data.events.length&&!hasCourses?'new':active?(data.label&&data.label.toLowerCase()!==active.label.toLowerCase()?'new':data.starts_on&&!hasCourses?'update':'active'):hasCourses||data.starts_on||data.label||data.weeks?'new':'draft';
       if(target==='update')selectTarget();
       report=undefined;
   }
@@ -334,6 +336,7 @@
       {/if}
       {#if target!=='draft'}
         {#if draft.events?.length}
+          <p>{draft.events.length} kegiatan terbaca. {#if !android}Tanggal boleh sampai 90 hari sebelum atau setelah masa kuliah.{/if}</p>
           <p>Libur dilewati saat membuat jadwal mingguan baru. Pertemuan yang sudah tersimpan tetap ada.</p>
         {/if}
         {#each draft.events??[] as event,i (event)}
@@ -431,11 +434,17 @@
         <div class="buttons">{#each images as src,i}<img alt={'Gambar '+(i+1)} src={'data:image/jpeg;base64,'+src}/>{/each}</div>
         <p>Gunakan model yang bisa membaca gambar.</p>
       {/if}
-      {#if profile}<label>{file?'Teks dan catatan tambahan':'Tempel chat atau instruksi'}
+      {#if !android||profile}<label>{file?'Teks dan catatan tambahan':'Tempel chat atau instruksi'}
         <textarea rows={images.length?2:5} maxlength="16000" placeholder="Contoh, tugas Basis Data dikumpulkan Jumat pukul 16.00." bind:value={text}></textarea>
       </label>
+      {/if}
+      {#if !android}
+        <button class="quiet" disabled={!text.trim()} onclick={()=>perform('Membaca kalender.',id=>choose(calendarText(text),id))}>Baca kalender dari teks tanpa AI</button>
+        <p>Satu kegiatan per baris, misalnya Pekan remedial 12–16 Januari 2027. Pilih satu semester saja.</p>
+      {/if}
+      {#if profile}
       <label>Tanggal acuan untuk “besok” dan “lusa”<input type="date" bind:value={reference}/></label>
-      {:else if file}<p>Format belum dikenali. Pilih model yang mendukung sumber ini atau isi data secara manual.</p>{/if}
+      {:else if file && (android||!text.trim())}<p>Format belum dikenali. Pilih model yang mendukung sumber ini atau isi data secara manual.</p>{/if}
     </fieldset>
   {/if}
   {#if error}<p class="error" role="alert" tabindex="-1">{error}</p>{/if}

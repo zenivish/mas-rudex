@@ -1,6 +1,6 @@
+use crate::security::Store;
 use crate::{db::db_error, transfer};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
-use rusqlite::Connection;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
@@ -82,13 +82,17 @@ fn parse(code: &str, send: bool) -> Result<(SocketAddr, [u8; 32]), String> {
 }
 
 impl Service {
-    pub fn run(&self, db: &mut Connection, action: Action) -> Result<Value, String> {
+    pub fn cancel(&self) -> Result<(), String> {
+        self.ticket.fetch_add(1, Ordering::SeqCst);
+        self.pending.lock().map_err(|_| IO)?.take();
+        Ok(())
+    }
+    pub fn run(&self, store: &Store, action: Action) -> Result<Value, String> {
         let pending = || self.pending.lock().map_err(|_| IO);
         let (socket, key, initiator, send, ticket) = match action {
             Action::Addresses => return Ok(json!(addresses()?)),
             Action::Cancel => {
-                self.ticket.fetch_add(1, Ordering::SeqCst);
-                pending()?.take();
+                self.cancel()?;
                 return Ok(Value::Null);
             }
             Action::Offer { ip, send } => {
@@ -155,9 +159,12 @@ impl Service {
             return Err(EXPIRED.into());
         }
         if send {
-            let tx = db.transaction().map_err(db_error)?;
-            let text = transfer::snapshot(&tx)?;
-            tx.commit().map_err(db_error)?;
+            let (text, _) = store.run(|db| {
+                let tx = db.transaction().map_err(db_error)?;
+                let text = transfer::snapshot(&tx)?;
+                tx.commit().map_err(db_error)?;
+                Ok(text)
+            })?;
             channel.send(text.as_bytes(), live)?;
             Ok(Value::Null)
         } else {

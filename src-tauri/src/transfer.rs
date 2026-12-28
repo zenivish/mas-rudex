@@ -6,12 +6,7 @@ use crate::{
 use rusqlite::{params_from_iter, types::Value as Sql, Connection, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{
-    collections::BTreeMap,
-    fs,
-    io::{Read, Write},
-    path::Path,
-};
+use std::{collections::BTreeMap, fs, io::Write, path::Path};
 use uuid::Uuid;
 
 // Urutan induk ke anak. Nama tabel dan kolom selalu berasal dari aplikasi.
@@ -37,7 +32,8 @@ const PREVIOUS: &str = "sebelum-pemulihan.json";
 const INVALID: &str = "Isi cadangan tidak valid atau tidak lengkap. Pilih file lain.";
 const WRITE_ERROR: &str = "File belum bisa disimpan. Periksa izin folder dan ruang penyimpanan.";
 // ponytail: satu dokumen JSON di memori. Gunakan pembacaan bertahap jika data melebihi 32 MiB.
-const LIMIT: u64 = 32 * 1024 * 1024;
+pub const COPIES: [&str; 3] = [MANUAL, PREVIOUS, DELETED];
+pub const LIMIT: u64 = 32 * 1024 * 1024;
 const LARGE: &str = "Ukuran data melebihi batas 32 MiB untuk format ini.";
 
 #[derive(Serialize, Deserialize)]
@@ -54,7 +50,7 @@ pub(crate) fn snapshot(db: &Connection) -> Result<String, String> {
         let mut stmt = db
             .prepare(&format!("SELECT * FROM {name}"))
             .map_err(db_error)?;
-        let columns: Vec<String> = stmt.column_names().into_iter().map(str::to_owned).collect();
+        let columns: Vec<String> = stmt.column_names().map(str::to_owned).collect();
         let mut rows = stmt.query([]).map_err(db_error)?;
         let mut records = Vec::new();
         while let Some(row) = rows.next().map_err(db_error)? {
@@ -226,9 +222,26 @@ fn timestamp(path: &Path) -> Option<u64> {
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum Action {
+    #[cfg(windows)]
+    Trash,
+    #[cfg(windows)]
+    TrashItem {
+        id: String,
+        restore: bool,
+    },
+    #[cfg(windows)]
+    Reset {
+        confirmation: String,
+    },
     Status,
     Backup,
-    Export,
+    Export {
+        password: String,
+    },
+    Decrypt {
+        password: String,
+        text: String,
+    },
     Read {
         previous: bool,
     },
@@ -250,7 +263,7 @@ pub enum Action {
 // Gunakan transaksi yang sama untuk memeriksa cakupan, membuat cadangan dan menghapus.
 fn remove(
     db: &mut Connection,
-    dir: &Path,
+    local: (&Path, Option<&crate::security::Key>),
     semester: &str,
     course: Option<&str>,
     expected: Option<Value>,
@@ -309,12 +322,13 @@ fn remove(
             .map_err(db_error)?;
     }
     reminders::sync(&tx, reminders::now())?;
-    write_file(&dir.join(DELETED), backup.as_bytes())?;
+    crate::security::save_local(&local.0.join(DELETED), local.1, &backup)?;
     tx.commit().map_err(db_error)?;
     Ok(preview)
 }
 
-pub fn run(
+pub fn run_secure(
+    key: Option<&crate::security::Key>,
     db: &mut Connection,
     dir: &Path,
     downloads: Option<&Path>,
@@ -323,27 +337,70 @@ pub fn run(
     let manual = dir.join(MANUAL);
     let previous = dir.join(PREVIOUS);
     match action {
+        #[cfg(windows)]
+        Action::Trash => crate::bin_data::list(db),
+        #[cfg(windows)]
+        Action::TrashItem { id, restore } => {
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(db_error)?;
+            let result = crate::bin_data::take(&tx, &id, restore)?;
+            tx.commit().map_err(db_error)?;
+            Ok(result)
+        }
+        #[cfg(windows)]
+        Action::Reset { confirmation } => {
+            if confirmation != "HAPUS SEMUA" {
+                return Err("Konfirmasi belum sesuai.".into());
+            }
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(db_error)?;
+            crate::bin_data::clear(&tx)?;
+            for name in TABLES.iter().rev() {
+                tx.execute(&format!("DELETE FROM {name}"), [])
+                    .map_err(db_error)?;
+            }
+            tx.execute("INSERT INTO reminder_options VALUES(1,15,1440,60)", [])
+                .map_err(db_error)?;
+            tx.commit().map_err(db_error)?;
+            let mut failed = Vec::new();
+            for file in [MANUAL, PREVIOUS, DELETED, "ai-profile.bin"] {
+                if let Err(e) = fs::remove_file(dir.join(file)) {
+                    if e.kind() != std::io::ErrorKind::NotFound {
+                        failed.push(file);
+                    }
+                }
+            }
+            Ok(json!(failed))
+        }
         Action::Status => Ok(
             json!({"manual":timestamp(&manual),"previous":timestamp(&previous),"deleted":timestamp(&dir.join(DELETED))}),
         ),
-        Action::Backup | Action::Export => {
-            let path = if matches!(action, Action::Export) {
-                let folder = downloads.ok_or("Folder Unduhan tidak ditemukan.")?;
-                folder.join(format!(
-                    "Mas-Rudex-{}-{}.json",
-                    chrono::DateTime::from_timestamp(reminders::now(), 0)
-                        .unwrap_or_default()
-                        .format("%Y%m%d-%H%M%SZ"),
-                    &Uuid::new_v4().simple().to_string()[..8]
-                ))
-            } else {
-                manual
-            };
+        Action::Decrypt { password, text } => {
+            crate::security::import(&password, &text).map(Value::String)
+        }
+        Action::Backup | Action::Export { .. } => {
             let tx = db.transaction().map_err(db_error)?;
             let text = snapshot(&tx)?;
             tx.commit().map_err(db_error)?;
-            write_file(&path, text.as_bytes())?;
-            Ok(json!(path.to_string_lossy()))
+            if let Action::Export { password } = action {
+                let folder = downloads.ok_or("Folder Unduhan tidak ditemukan.")?;
+                let path = folder.join(format!(
+                    "Mas-Rudex-{}-{}.json",
+                    time::OffsetDateTime::now_utc()
+                        .format(time::macros::format_description!(
+                            "[year][month][day]-[hour][minute][second]Z"
+                        ))
+                        .map_err(|_| WRITE_ERROR)?,
+                    &Uuid::new_v4().simple().to_string()[..8]
+                ));
+                write_file(&path, &crate::security::export(&password, &text)?)?;
+                Ok(json!(path.to_string_lossy()))
+            } else {
+                crate::security::save_local(&manual, key, &text)?;
+                Ok(json!(manual.to_string_lossy()))
+            }
         }
         Action::Remove {
             semester_id,
@@ -352,28 +409,19 @@ pub fn run(
             keep_tasks,
         } => remove(
             db,
-            dir,
+            (dir, key),
             &semester_id,
             course_id.as_deref(),
             expected,
             keep_tasks,
         ),
         Action::Read { .. } | Action::ReadDeleted => {
-            let mut text = String::new();
             let path = match action {
                 Action::ReadDeleted => dir.join(DELETED),
                 Action::Read { previous: true } => previous,
                 _ => manual,
             };
-            fs::File::open(path)
-                .map_err(|_| "Cadangan lokal tidak ditemukan.")?
-                .take(LIMIT + 1)
-                .read_to_string(&mut text)
-                .map_err(|_| INVALID)?;
-            if text.len() as u64 > LIMIT {
-                return Err(LARGE.into());
-            }
-            Ok(Value::String(text))
+            crate::security::read_local(&path, key).map(Value::String)
         }
         Action::Preview { text } => {
             let data = decode(&text)?;
@@ -396,7 +444,7 @@ pub fn run(
                 .map_err(db_error)?;
             let before = snapshot(&tx)?;
             replace(&tx, &data)?;
-            write_file(&previous, before.as_bytes())?;
+            crate::security::save_local(&previous, key, &before)?;
             tx.commit().map_err(db_error)?;
             Ok(Value::Null)
         }
@@ -406,6 +454,76 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn run(
+        db: &mut Connection,
+        dir: &Path,
+        downloads: Option<&Path>,
+        action: Action,
+    ) -> Result<Value, String> {
+        run_secure(None, db, dir, downloads, action)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn trash_restore_and_reset() {
+        let mut db = sample();
+        let dir = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        fs::create_dir(&dir).unwrap();
+        let count = |db: &Connection, name: &str| {
+            db.query_row(&format!("SELECT count(*) FROM {name}"), [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap()
+        };
+        crate::tasks::board(
+            &mut db,
+            Some("s"),
+            Some(crate::tasks::Change::Delete { id: "t".into() }),
+        )
+        .unwrap();
+        assert_eq!(count(&db, "tasks"), 0);
+        assert_eq!(count(&db, "bin_index"), 1);
+        run(
+            &mut db,
+            &dir,
+            None,
+            Action::TrashItem {
+                id: "t".into(),
+                restore: true,
+            },
+        )
+        .unwrap();
+        for name in ["tasks", "study_turns", "reports", "checklist_items"] {
+            assert_eq!(count(&db, name), 1);
+        }
+        run(&mut db, &dir, None, Action::Backup).unwrap();
+        assert!(run(
+            &mut db,
+            &dir,
+            None,
+            Action::Reset {
+                confirmation: "".into()
+            }
+        )
+        .is_err());
+        assert_eq!(count(&db, "tasks"), 1);
+        assert_eq!(
+            run(
+                &mut db,
+                &dir,
+                None,
+                Action::Reset {
+                    confirmation: "HAPUS SEMUA".into()
+                }
+            )
+            .unwrap(),
+            json!([])
+        );
+        assert_eq!(count(&db, "semesters"), 0);
+        assert_eq!(count(&db, "reminder_options"), 1);
+        assert!(!dir.join(MANUAL).exists());
+        fs::remove_dir(&dir).unwrap();
+    }
 
     fn sample() -> Connection {
         let db = db::open(Path::new(":memory:")).unwrap();
@@ -428,9 +546,9 @@ mod tests {
     fn deletion_rolls_back_if_backup_fails() {
         let mut db = sample();
         let missing = std::env::temp_dir().join(Uuid::new_v4().to_string());
-        let preview = remove(&mut db, &missing, "s", None, None, false).unwrap();
+        let preview = remove(&mut db, (&missing, None), "s", None, None, false).unwrap();
         let before = decode(&snapshot(&db).unwrap()).unwrap();
-        assert!(remove(&mut db, &missing, "s", None, Some(preview), false).is_err());
+        assert!(remove(&mut db, (&missing, None), "s", None, Some(preview), false).is_err());
         assert_eq!(
             before.tables,
             decode(&snapshot(&db).unwrap()).unwrap().tables
@@ -445,12 +563,12 @@ mod tests {
             .unwrap();
         db.execute("UPDATE tasks SET estimate_minutes=75", [])
             .unwrap();
-        assert!(remove(&mut db, &dir, "s", Some("x"), None, true).is_err());
-        let preview = remove(&mut db, &dir, "s", Some("c"), None, true).unwrap();
+        assert!(remove(&mut db, (&dir, None), "s", Some("x"), None, true).is_err());
+        let preview = remove(&mut db, (&dir, None), "s", Some("c"), None, true).unwrap();
         assert_eq!(preview["meetings"], 1);
-        assert!(remove(&mut db, &dir, "s", Some("c"), Some(json!({})), true).is_err());
+        assert!(remove(&mut db, (&dir, None), "s", Some("c"), Some(json!({})), true).is_err());
         fs::create_dir(&dir).unwrap();
-        remove(&mut db, &dir, "s", Some("c"), Some(preview), true).unwrap();
+        remove(&mut db, (&dir, None), "s", Some("c"), Some(preview), true).unwrap();
         assert_eq!(
             db.query_row("SELECT status FROM tasks", [], |r| r.get::<_, String>(0))
                 .unwrap(),
@@ -472,9 +590,9 @@ mod tests {
                 .unwrap(),
             75
         );
-        let semester = remove(&mut db, &dir, "s", None, None, false).unwrap();
+        let semester = remove(&mut db, (&dir, None), "s", None, None, false).unwrap();
         assert_eq!(semester["reports"], 1);
-        remove(&mut db, &dir, "s", None, Some(semester), false).unwrap();
+        remove(&mut db, (&dir, None), "s", None, Some(semester), false).unwrap();
         for (table, n) in [
             ("semesters", 0),
             ("reports", 0),
@@ -548,8 +666,18 @@ mod tests {
         fs::create_dir(&dir).unwrap();
         let mut db = sample();
         let original = decode(&snapshot(&db).unwrap()).unwrap();
-        let path = run(&mut db, &dir, Some(&dir), Action::Export).unwrap();
-        let text = fs::read_to_string(path.as_str().unwrap()).unwrap();
+        let path = run(
+            &mut db,
+            &dir,
+            Some(&dir),
+            Action::Export {
+                password: "kata sandi uji".into(),
+            },
+        )
+        .unwrap();
+        let encrypted = fs::read_to_string(path.as_str().unwrap()).unwrap();
+        assert!(!encrypted.contains("Genap"));
+        let text = crate::security::import("kata sandi uji", &encrypted).unwrap();
         db.execute("DELETE FROM tasks", []).unwrap();
         run(&mut db, &dir, None, Action::Backup).unwrap();
         run(&mut db, &dir, None, Action::Backup).unwrap();

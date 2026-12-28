@@ -29,6 +29,7 @@ cadangan.json
 sebelum-pemulihan.json
 sebelum-penghapusan.json
 
+session.lock
 ai-profile.bin
 *.tmp
 /src-tauri/src/graphify-out/

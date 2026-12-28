@@ -21,6 +21,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run audit:deps
       - run: npm run test:node
       - run: npm run build
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check

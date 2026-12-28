@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowUp,ArrowDown,SlidersHorizontal,GripVertical } from '@lucide/svelte';
+  import { android } from '../device';
   import { labels,sections,presets,dashboardKey,type Section } from '../agenda';
 
   let {visible=$bindable()}:{visible:Section[]}=$props();
@@ -33,6 +34,10 @@
   <h2 id="dash-title">Atur dasbor</h2>
   <p>Pilih bagian yang ingin kamu lihat. Seret pegangan atau gunakan panah untuk mengatur urutan.</p>
   <div class="presets">
+    {#if !android}
+      <button class="quiet" onclick={()=>apply(['deadlines','late','draft','next','week'])}>Fokus tugas</button>
+      <button class="quiet" onclick={()=>apply(['exam','events','week','classes','progress'])}>Masa ujian</button>
+    {/if}
     {#each Object.entries(presets) as [name,ids]}
       <button class="quiet" onclick={()=>apply(ids)}>{name}</button>
     {/each}

@@ -1,9 +1,12 @@
 use crate::{
-    db,
     reminders::{self, Alarm},
+    security::Store,
 };
 use serde::{Deserialize, Serialize};
-use std::{path::PathBuf, sync::mpsc, time::Duration};
+use std::{
+    sync::{mpsc, Arc},
+    time::Duration,
+};
 use tauri::ipc::Channel;
 
 #[cfg(target_os = "android")]
@@ -44,10 +47,9 @@ impl Worker {
         }
         rx.recv_timeout(Duration::from_secs(12)).unwrap_or_default()
     }
-    pub fn start(path: PathBuf, #[cfg(target_os = "android")] native: android::Native) -> Self {
+    pub fn start(store: Arc<Store>, #[cfg(target_os = "android")] native: android::Native) -> Self {
         let (send, rx) = mpsc::channel();
         std::thread::spawn(move || {
-            let mut conn = None;
             let mut starting = true;
             let mut inbox = Inbox::default();
             let mut listener: Option<Channel<Inbox>> = None;
@@ -57,60 +59,59 @@ impl Worker {
             let mut force = true;
             loop {
                 let current = reminders::now();
-                let tick = (|| {
-                    if conn.is_none() {
-                        conn = Some(db::open(&path)?);
-                    }
-                    let db = conn.as_mut().unwrap();
-                    let (batch, next) = reminders::tick(db, current, starting)?;
-                    inbox.missed += batch.missed;
-                    inbox.alerts.extend(batch.alerts);
-                    if starting
-                        || reply.is_some()
-                        || (status.enabled && status.scheduled < status.total)
-                    {
-                        let plan = reminders::schedule(db, current)?;
-                        if let Some(old) = &mut previous {
-                            old.retain(|a| a.at > current);
-                        }
-                        if force
-                            || previous.as_ref() != Some(&plan)
-                            || status.scheduled < status.total
+                let tick = if !store.allowed() {
+                    Ok(None)
+                } else {
+                    store.run(|db| {
+                        let (batch, next) = reminders::tick(db, current, starting)?;
+                        inbox.missed += batch.missed;
+                        inbox.alerts.extend(batch.alerts);
+                        if starting
+                            || reply.is_some()
+                            || (status.enabled && status.scheduled < status.total)
                         {
-                            #[cfg(windows)]
-                            let result = windows::schedule(&plan);
-                            #[cfg(target_os = "android")]
-                            let result = android::schedule(&native, &plan);
-                            #[cfg(not(any(windows, target_os = "android")))]
-                            let result = Status::default();
-                            status = Status {
-                                total: plan.len(),
-                                ..result
-                            };
-                            if status.scheduled < status.total && (previous.as_ref() != Some(&plan))
-                            {
-                                inbox.error=Some("Sebagian pengingat belum terjadwal di perangkat. Buka ikon lonceng untuk memeriksa izin.".into());
+                            let plan = reminders::schedule(db, current)?;
+                            if let Some(old) = &mut previous {
+                                old.retain(|a| a.at > current);
                             }
-                            previous = Some(plan);
+                            if force
+                                || previous.as_ref() != Some(&plan)
+                                || status.scheduled < status.total
+                            {
+                                #[cfg(windows)]
+                                let result = windows::schedule(&plan);
+                                #[cfg(target_os = "android")]
+                                let result = android::schedule(&native, &plan);
+                                #[cfg(not(any(windows, target_os = "android")))]
+                                let result = Status::default();
+                                status = Status {
+                                    total: plan.len(),
+                                    ..result
+                                };
+                                if status.scheduled < status.total && (previous.as_ref() != Some(&plan))
+                                {
+                                    inbox.error=Some("Sebagian pengingat belum terjadwal di perangkat. Buka ikon lonceng untuk memeriksa izin.".into());
+                                }
+                                previous = Some(plan);
+                            }
                         }
-                    }
-                    starting = false;
-                    Ok::<_, String>(next)
-                })();
+                        starting = false;
+                        Ok::<_, String>(next)
+                    }).map(|(next,_)|next)
+                };
                 let wait = match tick {
                     Ok(next) => next
                         .map(|at| (at - reminders::now()).clamp(0, 900) as u64)
                         .unwrap_or(86400),
                     Err(err) => {
                         inbox.error = Some(err);
-                        conn = None;
                         60
                     }
                 };
                 if let Some(tx) = reply.take() {
                     let _ = tx.send(status.clone());
                 }
-                if let Some(channel) = &listener {
+                if let Some(channel) = listener.as_ref().filter(|_| store.allowed()) {
                     if (inbox.missed != 0 || !inbox.alerts.is_empty() || inbox.error.is_some())
                         && channel.send(inbox.clone()).is_ok()
                     {

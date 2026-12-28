@@ -1,13 +1,20 @@
 mod academics;
 mod ai;
+#[cfg(windows)]
+mod bin_data;
 mod capture;
 mod db;
 mod lan;
 mod notifications;
 mod ocr;
+#[cfg(windows)]
+mod planner;
 mod reminders;
 mod report;
 mod schedule;
+mod security;
+use security::Store;
+use std::sync::Arc;
 mod study;
 mod tasks;
 mod transfer;
@@ -21,14 +28,8 @@ async fn with_db<T: Send + 'static>(
     work: impl FnOnce(&mut Connection) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let dir = app
-            .path()
-            .app_local_data_dir()
-            .map_err(|_| "Folder data lokal tidak tersedia.")?;
-        std::fs::create_dir_all(&dir).map_err(|_| "Mas Rudex tidak dapat membuat folder data.")?;
-        let mut conn = db::open(&dir.join("mas-rudex.sqlite3"))?;
-        let value = work(&mut conn)?;
-        if conn.total_changes() > 0 {
+        let (value, changed) = app.state::<Arc<Store>>().run(work)?;
+        if changed {
             app.state::<notifications::Worker>().refresh(false);
         }
         Ok(value)
@@ -153,11 +154,12 @@ async fn alarm_settings(_app: AppHandle) -> bool {
 
 #[tauri::command]
 async fn local_sync(app: AppHandle, request: lan::Action) -> Result<serde_json::Value, String> {
-    let handle = app.clone();
-    with_db(app, move |db| {
-        handle.state::<lan::Service>().run(db, request)
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<lan::Service>()
+            .run(app.state::<Arc<Store>>().inner(), request)
     })
     .await
+    .map_err(|_| "Sinkronisasi gagal.".to_string())?
 }
 
 #[cfg(target_os = "android")]
@@ -187,6 +189,25 @@ fn save_document(
     Ok(serde_json::Value::String(file_name))
 }
 
+#[cfg(windows)]
+#[tauri::command]
+async fn agent_plan(
+    app: AppHandle,
+    semester_id: String,
+    request: planner::Request,
+) -> Result<Option<String>, String> {
+    let handle = app.clone();
+    with_db(app, move |db| {
+        planner::execute(
+            db,
+            handle.state::<planner::History>().inner(),
+            semester_id,
+            request,
+        )
+    })
+    .await
+}
+
 #[tauri::command]
 async fn transfer_data(
     app: AppHandle,
@@ -197,19 +218,42 @@ async fn transfer_data(
         .app_local_data_dir()
         .map_err(|_| "Folder data tidak tersedia.")?;
     #[cfg(target_os = "android")]
-    if matches!(request, transfer::Action::Export) {
+    if let transfer::Action::Export { password } = request {
         let handle = app.clone();
         return with_db(app, move |db| {
             let tx = db.transaction().map_err(db::db_error)?;
             let data = transfer::snapshot(&tx)?;
             tx.commit().map_err(db::db_error)?;
-            save_document(&handle, "Mas-Rudex", "json", data.as_bytes())
+            save_document(
+                &handle,
+                "Mas-Rudex",
+                "json",
+                &security::export(&password, &data)?,
+            )
         })
         .await;
     }
     let downloads = app.path().download_dir().ok();
+    let handle = app.clone();
     with_db(app, move |db| {
-        transfer::run(db, &dir, downloads.as_deref(), request)
+        #[cfg(windows)]
+        let invalidate = matches!(
+            &request,
+            transfer::Action::Reset { .. } | transfer::Action::Restore { .. }
+        );
+        let state = handle.state::<Arc<Store>>();
+        let key = state
+            .gate
+            .lock()
+            .map_err(|_| "Kunci tidak tersedia.")?
+            .key()?
+            .cloned();
+        let result = transfer::run_secure(key.as_ref(), db, &dir, downloads.as_deref(), request);
+        #[cfg(windows)]
+        if invalidate && result.is_ok() {
+            handle.state::<planner::History>().forget();
+        }
+        result
     })
     .await
 }
@@ -296,8 +340,12 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
+            let store = Arc::new(Store::new(dir).map_err(std::io::Error::other)?);
+            app.manage(store.clone());
+            #[cfg(windows)]
+            app.manage(planner::History::default());
             app.manage(notifications::Worker::start(
-                dir.join("mas-rudex.sqlite3"),
+                store,
                 #[cfg(target_os = "android")]
                 app.state::<notifications::android::Native>()
                     .inner()
@@ -305,29 +353,43 @@ pub fn run() {
             ));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            ai_setup,
-            study_task,
-            report_task,
-            read_scan,
-            save_capture,
-            transfer_data,
-            local_sync,
-            list_semesters,
-            unfinished,
-            archive_semester,
-            reminder_options,
-            watch_alerts,
-            notification_status,
-            alarm_settings,
-            test_notification,
-            save_semester,
-            agenda_data,
-            academic_data,
-            task_data,
-            task_detail,
-            activate_semester
-        ])
+        .invoke_handler({
+            let handler: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![
+                security::app_lock,
+                #[cfg(windows)]
+                agent_plan,
+                ai_setup,
+                study_task,
+                report_task,
+                read_scan,
+                save_capture,
+                transfer_data,
+                local_sync,
+                list_semesters,
+                unfinished,
+                archive_semester,
+                reminder_options,
+                watch_alerts,
+                notification_status,
+                alarm_settings,
+                test_notification,
+                save_semester,
+                agenda_data,
+                academic_data,
+                task_data,
+                task_detail,
+                activate_semester
+            ];
+            move |invoke: tauri::ipc::Invoke| {
+                if invoke.message.command() != "app_lock"
+                    && !invoke.message.webview_ref().state::<Arc<Store>>().allowed()
+                {
+                    invoke.resolver.reject("Aplikasi terkunci.");
+                    return true;
+                }
+                handler(invoke)
+            }
+        })
         .run(tauri::generate_context!())
         .expect("Mas Rudex gagal dimulai");
 }

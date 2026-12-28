@@ -1,5 +1,11 @@
 use super::*;
 
+#[test]
+fn sqlite_has_wal_memory_fix() {
+    // RUSTSEC-2026-0459
+    assert!(rusqlite::version_number() >= 3_054_000);
+}
+
 fn sample(name: &str) -> SemesterInput {
     SemesterInput {
         label: name.to_owned(),
@@ -368,9 +374,12 @@ fn pengingat_mengikuti_perubahan_dan_arsip() {
         [&sem],
     )
     .unwrap();
-    let friday = chrono::DateTime::parse_from_rfc3339("2099-03-06T20:00:00+07:00")
-        .unwrap()
-        .timestamp();
+    let friday = time::OffsetDateTime::parse(
+        "2099-03-06T20:00:00+07:00",
+        &time::format_description::well_known::Rfc3339,
+    )
+    .unwrap()
+    .unix_timestamp();
     let start = friday - 3 * 86400;
     db.execute(
         "INSERT INTO tasks(id,title,course_id,status,due_at,created_at,updated_at)
