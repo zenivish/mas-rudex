@@ -4,8 +4,6 @@ Mas Rudex adalah agenda kuliah untuk Windows dan Android. Kamu bisa mencatat tug
 
 **Unduh v1.5.0** · [Windows x64 (.exe)](https://github.com/zenivish/mas-rudex/releases/download/v1.5.0/Mas-Rudex-1.5.0-Setup.exe) · [Android ARM64 dan ARMv7 (.apk)](https://github.com/zenivish/mas-rudex/releases/download/v1.5.0/Mas-Rudex-1.5.0.apk) · [SHA-256 dan hasil uji](docs/uji-v15.md)
 
-![Dasbor Mas Rudex dengan jadwal kelas, minggu ujian dan tenggat tugas dari data simulasi](docs/dasbor-v141.png)
-
 ## Mulai pakai
 
 1. [Buat semester](docs/PANDUAN.md#mulai-mengatur-kuliah) dan pilih zona waktu kampus. Kalau baru tahu judul tugas, kamu bisa langsung menekan **Catat tugas**.
@@ -33,7 +31,7 @@ npm.cmd run tauri dev
 
 **Versi pengembangan dan rilis memakai database yang sama** jika dijalankan dari akun Windows yang sama. Gunakan akun Windows terpisah untuk mencoba aplikasi dengan data simulasi. Tes otomatis memakai data uji.
 
-Antarmuka Svelte 5 dan TypeScript memanggil [perintah Tauri 2](src-tauri/src/lib.rs). Rust memeriksa masukan dan menjalankan [transaksi SQLite](src-tauri/src/db.rs). Lihat [contoh alur agenda](docs/uji-v141.md#alur-agenda) dan [panduan belajar Rust](docs/PANDUAN.md#belajar-rust).
+Antarmuka Svelte 5 dan TypeScript memanggil [perintah Tauri 2](src-tauri/src/lib.rs). Rust memeriksa masukan dan menjalankan [transaksi SQLite](src-tauri/src/db.rs).
 
 ## Ikut berkontribusi
 

@@ -1,8 +1,8 @@
 # Panduan Mas Rudex
 
-Mas Rudex v1.4.1 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v1.5.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh rilis v1.4.1 untuk Android atau Windows](https://github.com/zenivish/mas-rudex/releases/tag/v1.4.1) · [Hasil uji v1.4.1](uji-v141.md) · [Belajar Rust lewat sinkronisasi](belajar-rust-v012.md)
+[Unduh Mas Rudex v1.5.0](https://github.com/zenivish/mas-rudex/releases/tag/v1.5.0) · [Hasil uji dan SHA-256](uji-v15.md)
 
 **Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.13 menambahkan tabel kegiatan kalender. Aplikasi bisa membuka cadangan lama. Gunakan versi yang sama di kedua perangkat saat memindahkan data kalender.
 
@@ -24,8 +24,6 @@ Salinan maksimal 32 MiB dan mencakup seluruh semester, kontak dosen, kelas, tuga
 
 **Android.** Gunakan APK rilis dari repositori ini. Izin kamera dipakai untuk membaca QR. Profil AI Android berada di memori selama proses aplikasi berjalan. Setelah proses berhenti, sambungkan lagi bila perlu. Model lokal di 127.0.0.1 harus berjalan di HP itu sendiri. Lihat [izin pengingat](#notifikasi-saat-aplikasi-ditutup). Gunakan pemilih file Android saat mengekspor laporan dan cadangan.
 
-[Catatan build Android dan pengujian](uji-v012.md)
-
 ## Agen akademik
 
 Pilih **Agen AI** di navigasi samping atau bawah. Percakapan memakai satu halaman penuh. Tekan Enter untuk mengirim dan Shift + Enter untuk baris baru di laptop. Tiga saran tugas teratas dihitung di perangkat. Untuk bertanya tentang jadwal, meminta rencana belajar atau mengusulkan perubahan, hubungkan penyedia AI pilihanmu.
@@ -35,17 +33,11 @@ Pilih **Agen AI** di navigasi samping atau bawah. Percakapan memakai satu halama
 3. Periksa tujuan, lalu klik **Kirim ke agen**. Secara bawaan, setiap pertanyaan berdiri sendiri. Aktifkan **Tanya jawab terakhir** untuk menyertakan pertanyaan sebelumnya dan maksimal 1.500 karakter jawabannya. Halaman menampilkan hingga 40 giliran percakapan selama sesi. **Percakapan baru** mengosongkannya. Periksa kembali jawaban AI, terutama tanggal dan jam.
 4. Agen bisa mengusulkan tugas, tenggat, semester, mata kuliah, dosen, ruang, pertemuan atau kegiatan kalender. Untuk memindahkan kelas, sebutkan tanggal asal dan apakah perubahan berlaku sekali atau untuk seluruh seri. Periksa cakupan sebelum menyetujui. Mengganti nama ruang atau dosen memengaruhi semua semester yang memakainya.
 
-![Percakapan di laptop dengan penyedia simulasi](chat-v012.png)
-
-[Tampilan layar sempit](hp-v012.png)
-
 ## Estimasi dan Smart Priority
 
 Isi **Estimasi total (menit)** saat membuat atau mengedit tugas. Untuk tugas 120 menit dengan tiga langkah yang sama beratnya, satu centang menyisakan 80 menit. Tanpa langkah, estimasi tetap utuh. Kolom ini boleh dikosongkan.
 
-Aktifkan **Smart Priority** di tab Aktif halaman Tugas. Rust mendahulukan tugas terlambat, lalu menghitung waktu menuju tenggat dikurangi waktu kuliah dan sisa pekerjaan. Prioritas tinggi menaikkan urutan. [Lihat cara hitung dan batasnya](belajar-rust-v011.md). Fitur ini bekerja tanpa koneksi AI.
-
-![Perkiraan sisa waktu dan urutan tugas](smart-v011.png)
+Aktifkan **Smart Priority** di tab Aktif halaman Tugas. Rust mendahulukan tugas terlambat, lalu menghitung waktu menuju tenggat dikurangi waktu kuliah dan sisa pekerjaan. Prioritas tinggi menaikkan urutan. Fitur ini bekerja tanpa koneksi AI.
 
 ## Menghapus mata kuliah atau semester
 
@@ -55,37 +47,27 @@ Buka **Mata kuliah** atau **Semester**, pilih **Hapus** di baris yang sesuai, la
 - Jika centang simpan draf dilepas, seluruh tugas dalam pilihan beserta isinya ikut dihapus. Menghapus semester aktif tidak otomatis mengaktifkan semester lain.
 - Sebelum menghapus, aplikasi menyimpan satu cadangan JSON lokal. Penghapusan dibatalkan jika pembuatan cadangan gagal, termasuk jika melebihi batas 32 MiB. Untuk memulihkan **seluruh data** ke kondisi sebelum penghapusan terakhir, buka **Data dan cadangan → Buka salinan penghapusan**. Ekspor dahulu bila ingin menyimpan perubahan yang lebih baru.
 
-![Pratinjau penghapusan](hapus-v011.png)
-
-![Agenda dengan jadwal, ruang kelas dan tenggat](agenda-v010.png)
-
 ## Agenda harian dan navigasi
 
 - Pilih tanggal di baris mingguan atau gunakan tombol panah untuk melihat jadwal dan tenggat pada hari itu. Klik **Hari ini** untuk kembali.
 - Tekan **Ctrl + K** untuk membuka menu atau mencari tugas lewat judul dan nama mata kuliah. Gunakan ↑ dan ↓, lalu Enter.
 - Di **Tugas**, pilih judul untuk melihat ketentuan, mencentang langkah, membuka laporan atau menanyakan materi ke asisten. Ikon pensil membuka formulir lengkap.
-- Gunakan tombol panah ganda untuk meringkas navigasi. Pada [layar sempit](seluler-v010.png), buka **Menu** di bawah atau tekan **+** untuk memilih pencatatan manual atau dengan AI. Versi ini berjalan di Windows x64.
-
-![Daftar dan detail tugas dengan navigasi ringkas](tugas-v010.png)
+- Gunakan tombol panah ganda untuk meringkas navigasi. Pada layar sempit, buka **Menu** di bawah atau tekan **+** untuk memilih pencatatan manual atau dengan AI. Versi ini berjalan di Windows x64.
 
 ## Menulis laporan
 
 Di **Tugas**, buka tugas atau draf yang sudah tersimpan, lalu pilih **Buka laporan**. Setiap tugas memiliki satu laporan lokal. Kamu bisa menulis dan mengekspor tanpa profil AI.
 
-![Ruang laporan untuk praktikum linked list](laporan-v09.png)
-
-1. Mulai dari halaman A4 atau pilih **Pilih DOCX atau PDF**. Coba [template praktikum](template-v09.docx). Nama file dan salinan DOCX disimpan bersama isian. Mengganti template mengganti isi editor. Simpan atau ekspor salinan lama terlebih dahulu.
+1. Mulai dari halaman A4 atau pilih **Pilih DOCX atau PDF**. Nama file dan salinan DOCX disimpan bersama isian. Mengganti template mengganti isi editor. Simpan atau ekspor salinan lama terlebih dahulu.
 2. Pilih bagian dengan daftar atau tombol panah. Pada template bertanda, isi `{{judul}}`, `{{Nama}}`, `{{NIM}}` dan `{{isi}}`. Satu isian bisa dipakai berulang dalam paragraf dan tabel. Huruf besar dan kecil dibedakan. Template tanpa penanda dapat disunting per paragraf teks. PDF hanya menyumbang teks. Untuk laporan A4, awali baris dengan `# ` agar menjadi subjudul tebal di Word.
 3. **Bantuan AI** bersifat opsional. Blok satu kalimat dan klik **Gunakan teks terpilih**, atau kerjakan bagian aktif. Klik **Susun draf** atau **Perbaiki teks**. Periksa instruksi, konteks dan tujuan pengiriman. Hanya **Minta usulan** yang mengirim permintaan penulisan. Sunting jawaban, pilih **Terapkan** atau **Abaikan**, dan periksa sendiri setiap klaim. Gunakan **Urungkan usulan** segera setelah menerapkan jika perlu.
 4. **Baca** menampilkan isian untuk ditinjau. Pilih **Simpan laporan** sebelum menutup editor. **Ekspor DOCX** menyimpan perubahan dan membuat file baru di Unduhan. Buka di Word untuk memeriksa tata letak akhir. Menghapus laporan tidak menghapus tugas. Menghapus tugas juga menghapus laporan.
 
-Gunakan DOCX tepercaya maksimal 4 MiB. Header, footer dan elemen di luar isi utama tidak menyediakan isian. Komentar dan metadata template dapat tetap ada di hasil ekspor. Periksa sebelum membagikan file. [Catatan pengujian](uji-v09.md) memuat batas format dan informasi privasi.
+Gunakan DOCX tepercaya maksimal 4 MiB. Header, footer dan elemen di luar isi utama tidak menyediakan isian. Komentar dan metadata template dapat tetap ada di hasil ekspor. Periksa sebelum membagikan file.
 
 ## Belajar dari tugasmu
 
 Buka **Tugas**, pilih tugas atau draf yang sudah disimpan, lalu klik **Asisten belajar**. Jika belum ada profil, pilih **Atur AI**, uji model, lalu buka kembali asisten.
-
-![Asisten belajar untuk praktikum linked list](asisten-v08.png)
 
 1. Tulis pertanyaan atau pilih **Pahami tugas**, **Kerangka laporan**, **Jelaskan materi**, atau **Buat checklist**. Kamu bisa mengganti pertanyaan sebelum mengirim.
 2. Jika dosen memberi template, pilih **Template PDF / DOCX**. Aplikasi membaca teks di laptop. Periksa isi yang akan dikirim dan sisakan bagian yang relevan. Untuk dokumen pindai, tempel teksnya sendiri.
@@ -102,9 +84,7 @@ Pilih PDF jadwal. Untuk tabel aSc yang dikenali, Mas Rudex mencocokkan jam, ruan
 
 Saat mengimpor revisi, cocokkan semester, nama mata kuliah dan kelas. Bandingkan jadwal lama lalu pilih pertemuan yang ingin direvisi. Kamu juga bisa memakai **Koreksi lewat chat** untuk meminta perubahan pada satu baris draf. Tombol ini mengirim pesan, semester, nama mata kuliah, hari, jam dan ruang draf ke model pilihanmu.
 
-Untuk file lain, ikuti langkah berikut. Coba jadwal contoh dalam bentuk [PDF](contoh-v07.pdf) atau [teks](contoh-v07.txt) atau tempel pesan dosen. Gunakan **Catat tugas** untuk tetap mengetik manual.
-
-![Contoh PDF jadwal sebelum dianalisis](sumber-v07.png)
+Untuk file lain, ikuti langkah berikut. Kamu juga bisa menempelkan pesan dosen. Gunakan **Catat tugas** untuk tetap mengetik manual.
 
 1. Pilih satu PDF, PNG, JPG, WebP, TXT, CSV atau TSV. Jika kolom tabel PDF bercampur, gunakan **Baca sebagai gambar** dengan model yang mendukung gambar. Sesuaikan tanggal acuan dengan tanggal pesan dosen untuk kata seperti “besok”.
 2. Periksa tujuan pengiriman dan sumber, lalu klik **Analisis dengan AI**. Bandingkan hasilnya dengan **Lihat sumber**. Periksa nama mata kuliah, kelas, dosen, ruangan, waktu kuliah, pengulangan, tugas, ketentuan dan tenggat. AI bisa melewatkan baris atau menggabungkan dua kelas. Tambahkan atau hapus bagian sesuai kebutuhan.
@@ -116,8 +96,6 @@ Ukuran maksimal setiap file 12 MiB. Pencarian lokal memeriksa hingga 200 halaman
 ## Menghubungkan AI
 
 Profil AI awal kosong. Kamu bisa mencatat secara manual tanpa penyedia. Jika ingin memakai AI, hubungkan satu profil di perangkat.
-
-![Contoh deteksi dua layanan lokal](lokal-v012.png)
 
 1. Buka **Pengaturan AI → Lokal → Deteksi AI lokal**. Kalau sudah punya profil, pilih **Ganti penyedia atau model** dulu. Mas Rudex meminta daftar model di perangkat ini, pada port 11434 untuk Ollama dan 1234 untuk LM Studio. Deteksi berlangsung saat kamu menekan tombol. Layanan harus sudah berjalan. Aplikasi yang hanya terpasang, file model dan perangkat lain di Wi-Fi tidak diperiksa.
 2. Tekan nama penyedia dan pilih model chat. Jika port berbeda, isi port sendiri lalu pilih **Ambil daftar model**. Untuk cloud, buka tab **Cloud**, pilih penyedia dan masukkan kunci API pribadimu. Kamu juga bisa mengetik ID model.
@@ -140,7 +118,7 @@ Di Windows, profil dan kunci disimpan bersama di `ai-profile.bin` dengan [perlin
 
 ## Mulai mengatur kuliah
 
-Di **Hari ini**, ikuti [panduan awal](panduan-v05.png) untuk membuat semester, menambahkan mata kuliah, dan menjadwalkan pertemuan. Pilih **Lewati** kalau ingin langsung mencatat tugas. Panduan bisa dibuka lagi selama pengaturan belum lengkap. Kalau kamu sudah punya file dari laptop lain, pilih **Punya cadangan?** lalu **Impor JSON**.
+Di **Hari ini**, ikuti panduan awal untuk membuat semester, menambahkan mata kuliah, dan menjadwalkan pertemuan. Pilih **Lewati** kalau ingin langsung mencatat tugas. Panduan bisa dibuka lagi selama pengaturan belum lengkap. Kalau kamu sudah punya file dari laptop lain, pilih **Punya cadangan?** lalu **Impor JSON**.
 
 | Pintasan | Fungsi |
 | --- | --- |
@@ -160,8 +138,6 @@ Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rud
 - **Impor JSON** membaca file Mas Rudex dengan format `mas-rudex/3`, `mas-rudex/2` atau `mas-rudex/1` hingga 32 MiB. Pilih file, periksa waktu pembuatan, semester aktif dan jumlah data, lalu pilih **Batal** atau **Ganti data dan pulihkan**. Untuk pemindahan, pindahkan file ekspor secara manual ke laptop tujuan.
 
 **Pemulihan mengganti seluruh data kuliah di perangkat tujuan.** Perubahan dari dua perangkat tidak digabung. Sebelum menyelesaikan pemulihan, aplikasi menyimpan salinan otomatis dari data lama. Jika salah pilih file, segera buka **Data → Sebelum pemulihan terakhir → Buka salinan**. Salinan otomatis diganti pada pemulihan berikutnya. Jika punya data penting di kedua laptop, ekspor dari keduanya dahulu.
-
-![Pratinjau pemulihan dengan data contoh](pemulihan-v05.png)
 
 **Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v1.4.1, termasuk lewat mode pengembangan. Aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
 
@@ -200,25 +176,6 @@ Di **Pengaturan → Tema**, pilih mode terang atau gelap, warna aksen dan apakah
 4. Pilih **Edit** untuk memindahkan satu pertemuan. **Batalkan** mempertahankan riwayat dan **Pulihkan** mengaktifkan kelas itu lagi. Jika waktu bertabrakan, periksa peringatannya sebelum memilih **Tetap simpan**.
 5. Setelah jadwal tersimpan, rentang semester harus mencakup semua tanggal kelas, termasuk tanggal asal. Zona kampus terkunci agar jam kelas tetap konsisten.
 
-## Belajar Rust
-
-Mulai dengan [alur centang tugas](belajar-rust-v010.md) atau [cara kerja ruang laporan](belajar-rust-v09.md).
-
-Coba [membaca jadwal dan menyimpan satu transaksi](belajar-rust-v07.md) atau pelajari [alur pengujian koneksi AI](belajar-rust-v06.md). Ikuti [alur impor dan pembatalan transaksi di Rust](belajar-rust-v05.md). Pelajari juga [cara Rust mengirim ringkasan dan membuka satu tugas](belajar-rust-v041.md). Pelajari [cara menghitung waktu pengingat dan menguji deadline tanpa menunggu](belajar-rust-v04.md).
-
-Buka [alur satu tugas dari formulir ke Rust dan SQLite](belajar-rust-v03.md). Untuk mengulang dasar fungsi, coba [latihan membaca fungsi, menguji bentrok jadwal dan menelusuri satu klik Simpan](belajar-rust-v02.md).
-
-Buka [academics.rs](../src-tauri/src/academics.rs). `SemesterInput` menampung empat isian dari formulir. `validate` meminjam data lewat `&self` sehingga nama, tanggal, dan zona waktu tetap bisa dipakai setelah diperiksa. Nilai `Ok(())` berarti pemeriksaan selesai, sedangkan `Err(...)` mengembalikan pesan yang dapat ditampilkan.
-
-Coba baca [tes tanggal](../src-tauri/src/db/tests.rs) dan tebak kenapa 29 Februari 2027 ditolak. Untuk latihan, buat pengujian bahwa 29 Februari 2028 valid. Pilih tanggal mulai yang lebih awal. Jalankan tes tanpa menyentuh semester pribadi.
-
-```powershell
-npm.cmd run test:node
-npm.cmd test
-npm.cmd run build
-cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-```
-
 ## Di mana data disimpan?
 
 Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`. Folder yang sama menyimpan satu cadangan manual `cadangan.json` serta dua salinan otomatis `sebelum-pemulihan.json` dan `sebelum-penghapusan.json` setelah fitur tersebut digunakan. Versi pengembangan dan versi rilis dengan ID aplikasi yang sama memakai lokasi yang sama. Tes Rust memakai basis data sementara terpisah. Tutup Mas Rudex sebelum membuat salinan manual. Jangan masukkan berkas basis data atau informasi pribadi ke Git.
@@ -230,4 +187,4 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 3. Rust memeriksa aturan di [academics.rs](../src-tauri/src/academics.rs).
 4. [db.rs](../src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
-Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Gunakan Wi-Fi atau file JSON untuk memindahkan data. [Spesifikasi MVP](mvp.md) menjelaskan rencana awal. Baca [hasil uji v0.13](uji-v013.md), [hasil uji v0.12](uji-v012.md), [hasil uji v0.11](uji-v011.md), [hasil uji v0.10](uji-v010.md), [hasil uji v0.9](uji-v09.md), [hasil uji v0.8](uji-v08.md), [hasil uji v0.7](uji-v07.md), [hasil uji v0.6](uji-v06.md), [hasil uji v0.5](uji-v05.md), [hasil uji v0.4.1](uji-v041.md) dan [catatan versi sebelumnya](uji-v04.md).
+Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Gunakan Wi-Fi atau file JSON untuk memindahkan data.
