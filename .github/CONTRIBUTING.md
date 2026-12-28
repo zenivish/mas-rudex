@@ -26,6 +26,22 @@ Build mencakup pemeriksaan Svelte. Tes Node memeriksa agenda, pembaca jadwal dan
 
 Untuk perubahan antarmuka, coba navigasi keyboard dan layar sempit. Untuk impor atau pemulihan, pastikan pembatalan dan masukan yang ditolak mempertahankan data lama. Lihat [alur build APK tanpa tanda tangan](workflows/android.yml) untuk pengujian Android.
 
+## Rilis Windows
+
+Pakai PowerShell 7, Windows SDK dengan SignTool, dan sertifikat *code signing* dari penerbit tepercaya. Sertifikat beserta akses kunci privatnya harus tersedia di `Cert:\CurrentUser\My`. Pilih sertifikat lewat thumbprint. Jangan simpan kunci atau sandi di repo.
+
+```powershell
+Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object Subject, Thumbprint, NotAfter
+$env:MAS_RUDEX_SIGNING_THUMBPRINT = 'THUMBPRINT_SERTIFIKAT'
+npm.cmd run release:windows
+```
+
+Naikkan versi sebelum rilis. Skrip meminta Tauri menandatangani aplikasi, uninstaller NSIS dan installer dengan SHA-256 serta timestamp. Skrip memeriksa tanda tangan aplikasi dan installer, konfigurasi penandatanganan uninstaller, lalu menjalankan simulasi pencopotan. Hanya paket yang lolos yang disalin ke `outputs`. Simpan SHA-256 yang tercetak untuk catatan rilis. Jangan unggah build percobaan dari `target`.
+
+Di mesin uji terpisah, pasang paket dengan data simulasi dan periksa tanda tangan `uninstall.exe` menggunakan `Get-AuthenticodeSignature`. Coba copot saat aplikasi terbuka, lalu tutup dan coba lagi. Pastikan data tetap ada jika opsi hapus data tidak dipilih. Ulangi di mesin dengan McAfee aktif. Uninstaller versi lama tetap memakai perilaku lamanya.
+
+Untuk mencoba tanpa sertifikat, jalankan `npm.cmd run tauri -- build --ci --bundles nsis --no-sign` lalu `pwsh -File scripts/test-uninstall.ps1`. Tes menggunakan file sementara dan tidak memasang Mas Rudex. [SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) masih bisa memperingatkan pengguna saat reputasi paket atau penerbit belum terbentuk.
+
 ## Membuka pull request
 
 Pilih `main` sebagai tujuan. Jelaskan masalahnya, perubahan yang kamu buat dan hasil uji. Sebutkan perangkat atau skenario yang belum kamu coba. Untuk perubahan tampilan, sertakan tangkapan layar dengan data simulasi.
