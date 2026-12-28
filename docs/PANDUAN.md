@@ -1,8 +1,8 @@
 # Panduan Mas Rudex
 
-Mas Rudex v1.5.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+Mas Rudex v1.6.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
 
-[Unduh Mas Rudex v1.5.0](https://github.com/zenivish/mas-rudex/releases/tag/v1.5.0) · [Hasil uji dan SHA-256](uji-v15.md)
+[Unduh Mas Rudex v1.6.0 dan periksa SHA-256](https://github.com/zenivish/mas-rudex/releases/tag/v1.6.0)
 
 **Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.13 menambahkan tabel kegiatan kalender. Aplikasi bisa membuka cadangan lama. Gunakan versi yang sama di kedua perangkat saat memindahkan data kalender.
 

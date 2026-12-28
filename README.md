@@ -6,6 +6,11 @@ Mas Rudex adalah agenda kuliah untuk Windows dan Android. Kamu bisa mencatat tug
 
 Installer Windows v1.6.0 belum ditandatangani. Kami sedang menyiapkan pengajuan ke SignPath Foundation untuk penandatanganan Windows. Baca [Code signing policy](CODE_SIGNING.md) dan [Kebijakan privasi serta cara mencopot aplikasi](PRIVACY.md) sebelum memasang.
 
+## Yang baru di v1.6.0
+
+- Aktifkan [kunci aplikasi](docs/PANDUAN.md#kunci-aplikasi) untuk mengenkripsi data di perangkat. Cadangan ekspor punya kata sandi sendiri.
+- Di Windows, buka [Agen AI → Rencana](docs/PANDUAN.md#agen-akademik) untuk meninjau usulan tugas dan kegiatan. Perubahan baru disimpan setelah kamu menyetujuinya.
+
 ## Mulai pakai
 
 1. [Buat semester](docs/PANDUAN.md#mulai-mengatur-kuliah) dan pilih zona waktu kampus. Kalau baru tahu judul tugas, kamu bisa langsung menekan **Catat tugas**.
