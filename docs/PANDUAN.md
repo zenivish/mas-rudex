@@ -1,51 +1,69 @@
 # Panduan Mas Rudex
 
-Mas Rudex v1.6.0 untuk Windows x64 dan Android menyimpan data kuliah di perangkatmu tanpa akun. Catat tugas walau baru tahu judulnya. Setelah membuat semester, kamu bisa mengatur kelas dan tenggat sesuai zona waktu kampus.
+[Beranda](../README.md) · [Unduhan v1.6.0](https://github.com/zenivish/mas-rudex/releases/tag/v1.6.0) · [Pasang atau perbarui](#pasang-atau-perbarui) · [Bantuan](#bantuan)
 
-[Unduh Mas Rudex v1.6.0 dan periksa SHA-256](https://github.com/zenivish/mas-rudex/releases/tag/v1.6.0)
+- **Mulai** · [Mulai mengatur kuliah](#mulai-mengatur-kuliah) · [Coba jadwal pertamamu](#coba-jadwal-pertamamu) · [Impor jadwal dan kalender](#impor-jadwal-dan-kalender) · [Agenda harian dan navigasi](#agenda-harian-dan-navigasi) · [Atur dasbor dan ukuran teks](#atur-dasbor-dan-ukuran-teks)
+- **Tugas dan pengingat** · [Agenda harian](#agenda-harian) · [Estimasi dan Smart Priority](#estimasi-dan-smart-priority) · [Dari draf sampai terkumpul](#dari-draf-sampai-terkumpul) · [Notifikasi saat aplikasi ditutup](#notifikasi-saat-aplikasi-ditutup) · [Menulis laporan](#menulis-laporan) · [Belajar dari tugasmu](#belajar-dari-tugasmu)
+- **AI opsional** · [Menghubungkan AI](#menghubungkan-ai) · [Agen akademik](#agen-akademik)
+- **Data dan privasi** · [Kunci aplikasi](#kunci-aplikasi) · [Cadangan dan pindah laptop](#cadangan-dan-pindah-laptop) · [Sinkronisasi lokal lewat Wi-Fi](#sinkronisasi-lokal-lewat-wi-fi) · [Menghapus mata kuliah atau semester](#menghapus-mata-kuliah-atau-semester) · [Di mana data disimpan?](#di-mana-data-disimpan) · [Alur penyimpanan](#alur-penyimpanan)
 
-**Sebelum memperbarui**, simpan salinan data dari versi lama lewat **Data → Ekspor JSON** jika tersedia. v0.13 menambahkan tabel kegiatan kalender. Aplikasi bisa membuka cadangan lama. Gunakan versi yang sama di kedua perangkat saat memindahkan data kalender.
+## Pasang atau perbarui
 
-## Atur dasbor dan ukuran teks
+**Jika sudah punya data**, buka **Pengaturan → Data dan cadangan → Ekspor terenkripsi**. Pada versi lama, pilih **Ekspor JSON** jika tersedia. Simpan file di tempat aman dan tutup aplikasi sebelum memperbarui. Jangan jalankan versi lama setelah mengaktifkan kunci aplikasi.
 
-Di **Hari ini**, tekan ikon pengaturan di samping judul. Pilih bagian yang ingin ditampilkan, atur urutannya, lalu tekan **Simpan**. Untuk mengubah ukuran teks, buka **Pengaturan → Tema** dan tekan **A−** atau **A+**. Ukuran berubah langsung dari 90% sampai 125% dan tersimpan di perangkat itu.
+1. Buka [rilis resmi](https://github.com/zenivish/mas-rudex/releases/latest). Di bagian **Assets**, pilih file yang sesuai dengan perangkatmu. Arsip **Source code** berisi kode untuk pengembang.
+2. **Windows x64** — Unduh file yang berakhiran `-Setup.exe`. Installer v1.6.0 belum ditandatangani. Periksa hash sebelum menjalankannya, lalu ikuti petunjuk pemasangan.
+3. **Android ARM64 atau ARMv7** — Buka file `.apk` dari Unduhan. Jika Android meminta izin pemasangan, beri izin hanya untuk aplikasi yang membuka file itu, lalu cabut kembali setelah selesai. Saat memperbarui, pilih pembaruan tanpa mencopot versi lama.
+4. Buka **Mas Rudex**. Kalau ini pemasangan pertama, lanjut ke [pengaturan semester](#mulai-mengatur-kuliah). Kalau baru memperbarui, periksa jadwal dan tugas sebelum membuat cadangan baru.
 
-## Sinkronisasi lokal lewat Wi-Fi
+### Periksa unduhan di Windows
 
-Mas Rudex bisa menyalin data dari laptop ke HP atau sebaliknya tanpa akun dan tanpa server internet. Pilih **satu sumber** setiap kali menyinkronkan. Kalau dua perangkat sama-sama diubah, ekspor keduanya lebih dulu. Data tidak digabung otomatis.
+Buka PowerShell di folder unduhan. Jalankan perintah untuk paket yang kamu unduh. Sesuaikan nama file jika versinya berbeda.
 
-1. Hubungkan kedua perangkat ke Wi-Fi pribadi yang sama. Buka **Pengaturan → Data dan cadangan → Sinkronisasi Wi-Fi** di Windows dan **Menu → Data dan cadangan → Sinkronisasi Wi-Fi** di HP.
-2. Pilih **Kirim** pada perangkat dengan data terbaru dan **Terima** pada perangkat tujuan. Laptop selalu menampilkan QR, termasuk saat menerima dari HP.
-3. Pilih alamat IPv4 Wi-Fi laptop, lalu buat QR. Pindai lewat aplikasi di HP dalam dua menit. Jika kamera tidak tersedia, pilih **Lihat kode untuk disalin** di laptop dan **Masukkan kode manual** di HP. Jaga kerahasiaan QR dan kodenya. Pindai hanya dari perangkat sendiri.
-4. Periksa alamat di HP. Tekan **Kirim salinan** atau **Terima salinan**. Biarkan aplikasi terbuka sampai selesai.
-5. Di penerima, periksa ringkasan lalu pilih **Ganti data dan pulihkan**. Tombol ini mengganti **seluruh data akademik**. Batal mempertahankan data lama. Untuk mengembalikan keadaan sebelumnya, buka **Data dan cadangan → Sebelum pemulihan terakhir**.
+```powershell
+Get-FileHash .\Mas-Rudex-1.6.0-Setup.exe -Algorithm SHA256
+Get-FileHash .\Mas-Rudex-1.6.0.apk -Algorithm SHA256
+```
 
-Salinan maksimal 32 MiB dan mencakup seluruh semester, kontak dosen, kelas, tugas, pengingat, riwayat belajar per tugas, laporan dan template. Profil AI, kunci, tema dan chat agen umum tetap di perangkat asal. Aplikasi membuka koneksi sementara hanya saat diminta. Jika gagal, periksa izin jaringan, alamat laptop dan apakah Wi-Fi mengizinkan komunikasi antarperangkat. Jangan buka port router ke internet.
+Bandingkan kolom **Hash** dengan baris nama file yang sama di [SHA256SUMS.txt untuk v1.6.0](https://github.com/zenivish/mas-rudex/releases/download/v1.6.0/SHA256SUMS.txt). Huruf besar dan kecil tidak berpengaruh. Jika berbeda, jangan jalankan file itu. Unduh ulang dari halaman rilis.
 
-**Android.** Gunakan APK rilis dari repositori ini. Izin kamera dipakai untuk membaca QR. Profil AI Android berada di memori selama proses aplikasi berjalan. Setelah proses berhenti, sambungkan lagi bila perlu. Model lokal di 127.0.0.1 harus berjalan di HP itu sendiri. Lihat [izin pengingat](#notifikasi-saat-aplikasi-ditutup). Gunakan pemilih file Android saat mengekspor laporan dan cadangan.
+## Mulai mengatur kuliah
 
-## Agen akademik
+Di **Hari ini**, ikuti panduan awal untuk membuat semester, menambahkan mata kuliah, dan menjadwalkan pertemuan. Pilih **Lewati** kalau ingin langsung mencatat tugas. Panduan bisa dibuka lagi selama pengaturan belum lengkap. Kalau kamu sudah punya file dari laptop lain, pilih **Punya cadangan?** lalu **Impor JSON**.
 
-Pilih **Agen AI** di navigasi samping atau bawah. Percakapan memakai satu halaman penuh. Tekan Enter untuk mengirim dan Shift + Enter untuk baris baru di laptop. Tiga saran tugas teratas dihitung di perangkat. Untuk bertanya tentang jadwal, meminta rencana belajar atau mengusulkan perubahan, hubungkan penyedia AI pilihanmu.
+| Pintasan | Fungsi |
+| --- | --- |
+| Ctrl + N | Buka formulir tugas baru |
+| Ctrl + K | Cari tugas dan menu. |
+| Ctrl + Shift + D | Buka menu Data |
+| Esc | Tutup dialog atau batalkan tindakan |
 
-1. Tulis pertanyaan, misalnya “Besok aku kuliah di mana?” atau “Jadwalkan ulang tenggat laporan linked list ke Jumat pukul 18.00”.
-2. Buka **Data yang dikirim**. Agen memilih konteks sesuai pertanyaan. Periksa pratinjau, lalu matikan tugas atau jadwal bila perlu. Untuk mencari tugas berdasarkan pengajar, centang **Nama dosen**. Agen tidak menyertakan kontak, isi laporan atau riwayat asisten dalam ringkasan.
-3. Periksa tujuan, lalu klik **Kirim ke agen**. Secara bawaan, setiap pertanyaan berdiri sendiri. Aktifkan **Tanya jawab terakhir** untuk menyertakan pertanyaan sebelumnya dan maksimal 1.500 karakter jawabannya. Halaman menampilkan hingga 40 giliran percakapan selama sesi. **Percakapan baru** mengosongkannya. Periksa kembali jawaban AI, terutama tanggal dan jam.
-4. Agen bisa mengusulkan tugas, tenggat, semester, mata kuliah, dosen, ruang, pertemuan atau kegiatan kalender. Untuk memindahkan kelas, sebutkan tanggal asal dan apakah perubahan berlaku sekali atau untuk seluruh seri. Periksa cakupan sebelum menyetujui. Mengganti nama ruang atau dosen memengaruhi semua semester yang memakainya.
+Pintasan berlaku di jendela Mas Rudex. Tutup dialog yang terbuka sebelum memakai pintasan lain.
 
-## Estimasi dan Smart Priority
+## Coba jadwal pertamamu
 
-Isi **Estimasi total (menit)** saat membuat atau mengedit tugas. Untuk tugas 120 menit dengan tiga langkah yang sama beratnya, satu centang menyisakan 80 menit. Tanpa langkah, estimasi tetap utuh. Kolom ini boleh dikosongkan.
+1. Simpan semester pertama dan pilih **Buka jadwal**. Kalau sudah ada semester aktif, pilih **Jadwal**.
+2. Tambahkan dosen dan ruangan jika sudah diketahui. Keduanya bisa dipakai lintas semester. Buka **Mata kuliah** dan tambahkan kelas. Pengajar bisa dipilih lebih dari satu.
+3. Buka **Jadwal** lalu pilih **Tambah pertemuan**. Isi tanggal pertama, pilih jam sesuai zona kampus, dan centang **Ulangi setiap minggu** bila perlu. Periksa jumlah pertemuan sebelum menyimpan. Maksimum 53 pertemuan per seri.
+4. Pilih **Edit** untuk memindahkan satu pertemuan. **Batalkan** mempertahankan riwayat dan **Pulihkan** mengaktifkan kelas itu lagi. Jika waktu bertabrakan, periksa peringatannya sebelum memilih **Tetap simpan**.
+5. Setelah jadwal tersimpan, rentang semester harus mencakup semua tanggal kelas, termasuk tanggal asal. Zona kampus terkunci agar jam kelas tetap konsisten.
 
-Aktifkan **Smart Priority** di tab Aktif halaman Tugas. Rust mendahulukan tugas terlambat, lalu menghitung waktu menuju tenggat dikurangi waktu kuliah dan sisa pekerjaan. Prioritas tinggi menaikkan urutan. Fitur ini bekerja tanpa koneksi AI.
+## Impor jadwal dan kalender
 
-## Menghapus mata kuliah atau semester
+Buka **Agen AI → Impor jadwal atau kalender**. Pintasan **Dibantu AI** dan **Impor kalender** membuka pemeriksaan yang sama. Kamu bisa memulainya sebelum punya semester atau profil AI.
 
-Buka **Mata kuliah** atau **Semester**, pilih **Hapus** di baris yang sesuai, lalu periksa dampaknya. Pertemuan yang sudah dibatalkan ikut terhapus. Data dosen dan ruangan tetap tersedia. Gunakan **Arsipkan** jika kamu ingin mempertahankan riwayat semester.
+Pilih PDF jadwal. Untuk tabel aSc yang dikenali, Mas Rudex mencocokkan jam, ruang dan nama dosen di perangkat. Kalau ada banyak kelas, cari kelasmu. Di pratinjau, klik **Tambahkan PDF jadwal atau kalender**, pilih kalender dan semester, lalu cek tanggal kuliah, UTS, UAS dan libur. Windows bisa membaca hasil pindai dengan OCR bawaan. Jika format belum terbaca, isi tanggal dan kegiatan sendiri atau gunakan model yang mendukung gambar. Periksa ulang hasil OCR, terutama tanggal yang dihitung dari jumlah minggu.
 
-- Secara bawaan tugas berubah menjadi draf tanpa kelas, tenggat atau status pengumpulan. Checklist, estimasi, riwayat asisten dan laporan tetap tersimpan.
-- Jika centang simpan draf dilepas, seluruh tugas dalam pilihan beserta isinya ikut dihapus. Menghapus semester aktif tidak otomatis mengaktifkan semester lain.
-- Sebelum menghapus, aplikasi menyimpan satu cadangan lokal. Penghapusan dibatalkan jika pembuatan cadangan gagal, termasuk jika melebihi batas 32 MiB. Untuk memulihkan **seluruh data** ke kondisi sebelum penghapusan terakhir, buka **Data dan cadangan → Buka salinan penghapusan**. Ekspor dahulu bila ingin menyimpan perubahan yang lebih baru.
+Saat mengimpor revisi, cocokkan semester, nama mata kuliah dan kelas. Bandingkan jadwal lama lalu pilih pertemuan yang ingin direvisi. Kamu juga bisa memakai **Koreksi lewat chat** untuk meminta perubahan pada satu baris draf. Tombol ini mengirim pesan, semester, nama mata kuliah, hari, jam dan ruang draf ke model pilihanmu.
+
+Untuk file lain, ikuti langkah berikut. Kamu juga bisa menempelkan pesan dosen. Gunakan **Catat tugas** untuk tetap mengetik manual.
+
+1. Pilih satu PDF, PNG, JPG, WebP, TXT, CSV atau TSV. Jika kolom tabel PDF bercampur, gunakan **Baca sebagai gambar** dengan model yang mendukung gambar. Sesuaikan tanggal acuan dengan tanggal pesan dosen untuk kata seperti “besok”.
+2. Periksa tujuan pengiriman dan sumber, lalu klik **Analisis dengan AI**. Bandingkan hasilnya dengan **Lihat sumber**. Periksa nama mata kuliah, kelas, dosen, ruangan, waktu kuliah, pengulangan, tugas, ketentuan dan tenggat. AI bisa melewatkan baris atau menggabungkan dua kelas. Tambahkan atau hapus bagian sesuai kebutuhan.
+3. Pilih semester aktif, perbarui tanggalnya secara eksplisit, atau buat semester baru. Jika hanya tahu durasinya, isi tanggal mulai dan gunakan tombol hitung akhir. Untuk semester 16 minggu mulai 1 Maret 2027, tanggal akhirnya 20 Juni. Jadwal mingguan baru melewati tanggal bertanda libur. UTS dan UAS tetap menampilkan jadwal reguler. Menambahkan atau menghapus kegiatan tidak mengubah pertemuan yang sudah tersimpan.
+4. Klik **Simpan catatan**. Mas Rudex memeriksa bentrok dan melewati tugas atau jadwal yang sama. Jika ada kesalahan, perbaiki di pratinjau. Semester baru menjadi rencana jika sudah ada semester aktif. Untuk tugas tanpa mata kuliah, kosongkan tenggat agar bisa disimpan sebagai draf.
+
+Ukuran maksimal setiap file 12 MiB. Pencarian lokal memeriksa hingga 200 halaman PDF. Untuk PDF lebih dari 30 halaman, pilih satu halaman sebelum analisis. Satu permintaan ekstraksi ke AI memuat maksimal empat gambar dan 16.000 karakter teks.
 
 ## Agenda harian dan navigasi
 
@@ -53,6 +71,43 @@ Buka **Mata kuliah** atau **Semester**, pilih **Hapus** di baris yang sesuai, la
 - Tekan **Ctrl + K** untuk membuka menu atau mencari tugas lewat judul dan nama mata kuliah. Gunakan ↑ dan ↓, lalu Enter.
 - Di **Tugas**, pilih judul untuk melihat ketentuan, mencentang langkah, membuka laporan atau menanyakan materi ke asisten. Ikon pensil membuka formulir lengkap.
 - Gunakan tombol panah ganda untuk meringkas navigasi. Pada layar sempit, buka **Menu** di bawah atau tekan **+** untuk memilih pencatatan manual atau dengan AI. Versi ini berjalan di Windows x64.
+
+## Atur dasbor dan ukuran teks
+
+Di **Hari ini**, tekan ikon pengaturan di samping judul. Pilih bagian yang ingin ditampilkan, atur urutannya, lalu tekan **Simpan**. Untuk mengubah ukuran teks, buka **Pengaturan → Tema** dan tekan **A−** atau **A+**. Ukuran berubah langsung dari 90% sampai 125% dan tersimpan di perangkat itu.
+
+## Agenda harian
+
+- **Hari ini** menampilkan kelas yang sedang berlangsung, kelas berikutnya, tugas terlambat, tenggat terdekat, serta draf. Tiap bagian tugas menampilkan hingga lima judul. Buka **Semua tugas** untuk sisanya.
+- **Kalender** menandai tanggal yang memuat kelas, ujian, atau tenggat. Pilih tanggal untuk melihat isinya. Klik judul tugas untuk melihat detail.
+- Di **Semester**, pilih **Arsipkan** untuk melihat jumlah tugas yang belum dikumpulkan sebelum mengonfirmasi. Agenda dan pengingat semester itu berhenti. Pilih **Aktifkan kembali** untuk melihat datanya lagi. Semester yang sebelumnya aktif berubah menjadi rencana.
+- Klik ikon lonceng untuk mengatur semua pengingat. Bawaannya 15 menit sebelum kelas serta 1.440 dan 60 menit sebelum tenggat. Hilangkan centang untuk mematikan salah satu. Angka 0 berarti tepat saat kelas dimulai atau tugas jatuh tempo.
+
+## Estimasi dan Smart Priority
+
+Isi **Estimasi total (menit)** saat membuat atau mengedit tugas. Untuk tugas 120 menit dengan tiga langkah yang sama beratnya, satu centang menyisakan 80 menit. Tanpa langkah, estimasi tetap utuh. Kolom ini boleh dikosongkan.
+
+Aktifkan **Smart Priority** di tab Aktif halaman Tugas. Rust mendahulukan tugas terlambat, lalu menghitung waktu menuju tenggat dikurangi waktu kuliah dan sisa pekerjaan. Prioritas tinggi menaikkan urutan. Fitur ini bekerja tanpa koneksi AI.
+
+## Dari draf sampai terkumpul
+
+1. Pilih **Catat tugas**, tulis judul, lalu tekan **Simpan draf**. Draf tanpa mata kuliah tetap terlihat ketika kamu berganti semester.
+2. Buat semester dan mata kuliah. Buka draf, klik ikon pensil, pilih kelas dan isi tenggat kalau jamnya sudah pasti. Kalau dosen baru memberi tanggal, catat tanggal itu di **Ketentuan** dulu.
+3. Tambah langkah di **Checklist**. Untuk tugas kelompok, buka **Prioritas, jenis, tautan dan catatan**. Tekan **Simpan tugas**. Cari judul atau gunakan filter untuk menemukan tugas itu lagi.
+4. Setelah mengirim file ke dosen, klik lingkaran di samping tugas untuk memindahkannya ke **Selesai**. Ini hanya mengubah catatan lokal. Klik lingkaran lagi di tab **Selesai** untuk mengembalikannya ke **Belum dimulai**. Checklist tetap tersimpan.
+5. Halaman Tugas menampilkan tenggat terdekat lebih dulu. Label **Terlambat** hanya muncul pada tugas aktif yang melewati tenggat.
+
+Di **Pengaturan → Tema**, pilih mode terang atau gelap, warna aksen dan apakah ilustrasi kampus ditampilkan. Perubahan tersimpan di penyimpanan lokal tampilan aplikasi. **Atur ulang** mengembalikan tema gelap hitam putih.
+
+## Notifikasi saat aplikasi ditutup
+
+Mulai **v1.5.0**, jadwal diserahkan ke sistem operasi. Buka **ikon lonceng → Uji notifikasi**. Setelah menyimpan tugas atau kelas, periksa jumlah waktu pengingat yang terjadwal. Beberapa pengingat pada menit yang sama bisa muncul sebagai satu notifikasi. Mengubah tenggat atau mengumpulkan tugas juga memperbarui jadwal.
+
+- **Windows** — gunakan versi terpasang dengan pintasan menu Mulai. Izinkan notifikasi Mas Rudex di pengaturan Windows. Mas Rudex mendaftarkan hingga 4.096 waktu terdekat. Jika jumlahnya lebih banyak, buka aplikasi lagi untuk mengisi sisa jadwal.
+- **Android** — ketuk **Uji notifikasi** dan izinkan notifikasi. Jika tersedia, buka **Izin alarm** untuk mengizinkan alarm tepat waktu. Tanpa izin itu, Android bisa menunda pengingat. Mas Rudex hanya mendaftarkan alarm terdekat. Saat alarm berbunyi, perangkat menjadwalkan yang berikutnya. Setelah ponsel dimulai ulang, buka kunci layar supaya jadwal bisa dipulihkan.
+- **Batas sistem** — menutup aplikasi secara normal tetap membiarkan jadwal aktif. Setelah memilih **Paksa berhenti** di Android atau mencabut izin alarm, buka kembali Mas Rudex dan periksa izin. Mode Jangan Ganggu, penghemat baterai, perangkat mati atau laptop tertidur dapat menunda atau menyembunyikan notifikasi.
+
+Judul tugas, kelas atau ruangan bisa terlihat pada notifikasi sistem. Sesuaikan pratinjau layar kunci jika perlu. Ringkasan di **Hari ini** menghitung waktu pengingat saat aplikasi tidak aktif, termasuk yang mungkin sudah ditampilkan sistem. Di v1.4.1, pengingat masih memerlukan aplikasi terbuka atau diminimalkan.
 
 ## Menulis laporan
 
@@ -75,23 +130,6 @@ Buka **Tugas**, pilih tugas atau draf yang sudah disimpan, lalu klik **Asisten b
 4. Untuk checklist, sunting usulan satu langkah per baris. Klik **Tambahkan ke checklist**, **Kembali**, lalu **Simpan tugas** atau **Simpan draf**. Langkah yang sama dilewati.
 
 Riwayat tersimpan per tugas di SQLite dan ikut dalam cadangan. **Hapus riwayat** hanya menghapus percakapan tugas tersebut dari database aktif. Menghapus tugas juga menghapus riwayatnya. Salinan terdahulu dan data yang telah diterima penyedia tetap terpisah.
-
-## Impor jadwal dan kalender
-
-Buka **Agen AI → Impor jadwal atau kalender**. Pintasan **Dibantu AI** dan **Impor kalender** membuka pemeriksaan yang sama. Kamu bisa memulainya sebelum punya semester atau profil AI.
-
-Pilih PDF jadwal. Untuk tabel aSc yang dikenali, Mas Rudex mencocokkan jam, ruang dan nama dosen di perangkat. Kalau ada banyak kelas, cari kelasmu. Di pratinjau, klik **Tambahkan PDF jadwal atau kalender**, pilih kalender dan semester, lalu cek tanggal kuliah, UTS, UAS dan libur. Windows bisa membaca hasil pindai dengan OCR bawaan. Jika format belum terbaca, isi tanggal dan kegiatan sendiri atau gunakan model yang mendukung gambar. Periksa ulang hasil OCR, terutama tanggal yang dihitung dari jumlah minggu.
-
-Saat mengimpor revisi, cocokkan semester, nama mata kuliah dan kelas. Bandingkan jadwal lama lalu pilih pertemuan yang ingin direvisi. Kamu juga bisa memakai **Koreksi lewat chat** untuk meminta perubahan pada satu baris draf. Tombol ini mengirim pesan, semester, nama mata kuliah, hari, jam dan ruang draf ke model pilihanmu.
-
-Untuk file lain, ikuti langkah berikut. Kamu juga bisa menempelkan pesan dosen. Gunakan **Catat tugas** untuk tetap mengetik manual.
-
-1. Pilih satu PDF, PNG, JPG, WebP, TXT, CSV atau TSV. Jika kolom tabel PDF bercampur, gunakan **Baca sebagai gambar** dengan model yang mendukung gambar. Sesuaikan tanggal acuan dengan tanggal pesan dosen untuk kata seperti “besok”.
-2. Periksa tujuan pengiriman dan sumber, lalu klik **Analisis dengan AI**. Bandingkan hasilnya dengan **Lihat sumber**. Periksa nama mata kuliah, kelas, dosen, ruangan, waktu kuliah, pengulangan, tugas, ketentuan dan tenggat. AI bisa melewatkan baris atau menggabungkan dua kelas. Tambahkan atau hapus bagian sesuai kebutuhan.
-3. Pilih semester aktif, perbarui tanggalnya secara eksplisit, atau buat semester baru. Jika hanya tahu durasinya, isi tanggal mulai dan gunakan tombol hitung akhir. Untuk semester 16 minggu mulai 1 Maret 2027, tanggal akhirnya 20 Juni. Jadwal mingguan baru melewati tanggal bertanda libur. UTS dan UAS tetap menampilkan jadwal reguler. Menambahkan atau menghapus kegiatan tidak mengubah pertemuan yang sudah tersimpan.
-4. Klik **Simpan catatan**. Mas Rudex memeriksa bentrok dan melewati tugas atau jadwal yang sama. Jika ada kesalahan, perbaiki di pratinjau. Semester baru menjadi rencana jika sudah ada semester aktif. Untuk tugas tanpa mata kuliah, kosongkan tenggat agar bisa disimpan sebagai draf.
-
-Ukuran maksimal setiap file 12 MiB. Pencarian lokal memeriksa hingga 200 halaman PDF. Untuk PDF lebih dari 30 halaman, pilih satu halaman sebelum analisis. Satu permintaan ekstraksi ke AI memuat maksimal empat gambar dan 16.000 karakter teks.
 
 ## Menghubungkan AI
 
@@ -116,18 +154,22 @@ Di Windows, profil dan kunci disimpan bersama di `ai-profile.bin` dengan [perlin
 
 **Mengganti koneksi.** Buka **Pengaturan AI → Ganti penyedia atau model**. Masukkan kembali kunci saat mengganti model cloud. **Uji ulang** memeriksa profil tersimpan. **Hapus profil** menghapus konfigurasi di perangkat. Untuk mencabut kunci API, gunakan dasbor penyedia.
 
-## Mulai mengatur kuliah
+## Agen akademik
 
-Di **Hari ini**, ikuti panduan awal untuk membuat semester, menambahkan mata kuliah, dan menjadwalkan pertemuan. Pilih **Lewati** kalau ingin langsung mencatat tugas. Panduan bisa dibuka lagi selama pengaturan belum lengkap. Kalau kamu sudah punya file dari laptop lain, pilih **Punya cadangan?** lalu **Impor JSON**.
+Pilih **Agen AI** di navigasi samping atau bawah. Percakapan memakai satu halaman penuh. Tekan Enter untuk mengirim dan Shift + Enter untuk baris baru di laptop. Tiga saran tugas teratas dihitung di perangkat. Untuk bertanya tentang jadwal, meminta rencana belajar atau mengusulkan perubahan, hubungkan penyedia AI pilihanmu.
 
-| Pintasan | Fungsi |
-| --- | --- |
-| Ctrl + N | Buka formulir tugas baru |
-| Ctrl + K | Cari tugas dan menu. |
-| Ctrl + Shift + D | Buka menu Data |
-| Esc | Tutup dialog atau batalkan tindakan |
+1. Tulis pertanyaan, misalnya “Besok aku kuliah di mana?” atau “Jadwalkan ulang tenggat laporan linked list ke Jumat pukul 18.00”.
+2. Buka **Data yang dikirim**. Agen memilih konteks sesuai pertanyaan. Periksa pratinjau, lalu matikan tugas atau jadwal bila perlu. Untuk mencari tugas berdasarkan pengajar, centang **Nama dosen**. Agen tidak menyertakan kontak, isi laporan atau riwayat asisten dalam ringkasan.
+3. Periksa tujuan, lalu klik **Kirim ke agen**. Secara bawaan, setiap pertanyaan berdiri sendiri. Aktifkan **Tanya jawab terakhir** untuk menyertakan pertanyaan sebelumnya dan maksimal 1.500 karakter jawabannya. Halaman menampilkan hingga 40 giliran percakapan selama sesi. **Percakapan baru** mengosongkannya. Periksa kembali jawaban AI, terutama tanggal dan jam.
+4. Agen bisa mengusulkan tugas, tenggat, semester, mata kuliah, dosen, ruang, pertemuan atau kegiatan kalender. Untuk memindahkan kelas, sebutkan tanggal asal dan apakah perubahan berlaku sekali atau untuk seluruh seri. Periksa cakupan sebelum menyetujui. Mengganti nama ruang atau dosen memengaruhi semua semester yang memakainya.
 
-Pintasan berlaku di jendela Mas Rudex. Tutup dialog yang terbuka sebelum memakai pintasan lain.
+### Menyusun rencana di Windows
+
+1. Aktifkan semester dan [hubungkan AI](#menghubungkan-ai). Di **Agen AI**, pilih **Rencana**.
+2. Coba tulis “Cari waktu kosong besok untuk belajar satu jam dan buat tugas rangkuman Basis Data.” Sertakan jadwal kelas jika ingin agen memeriksa waktu kosong. Agen memeriksa kelas dan kalender antara pukul 08.00 dan 20.00. Periksa sendiri kegiatan yang belum tercatat.
+3. Buka **Data yang dikirim**, lalu pilih **Kirim ke agen**. Jika memakai layanan cloud, periksa setiap permintaan sebelum mengizinkan pengiriman.
+4. Periksa judul, mata kuliah, dan tanggal pada pratinjau. Satu rencana bisa memuat sampai 10 langkah. Pilih **Terapkan** beserta jumlah langkah jika sudah sesuai. Saran jam belajar saja tidak membuat kegiatan di kalender.
+5. Jika keliru, pilih **Batalkan rencana terakhir** sebelum meninggalkan halaman atau memulai percakapan baru. Entri baru yang belum diedit akan dihapus saat rencana dibatalkan.
 
 ## Kunci aplikasi
 
@@ -151,42 +193,29 @@ Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rud
 
 **Pemulihan mengganti seluruh data kuliah di perangkat tujuan.** Perubahan dari dua perangkat tidak digabung. Sebelum menyelesaikan pemulihan, aplikasi menyimpan salinan otomatis dari data lama. Jika salah pilih file, segera buka **Data → Sebelum pemulihan terakhir → Buka salinan**. Salinan otomatis diganti pada pemulihan berikutnya. Jika punya data penting di kedua laptop, ekspor dari keduanya dahulu.
 
-**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan v1.4.1, termasuk lewat mode pengembangan. Aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
+**Belum memiliki menu ekspor?** Tutup aplikasi dan salin `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3` ke folder cadangan sebelum menjalankan versi baru, termasuk lewat mode pengembangan. Aplikasi akan memperbarui struktur data. Versi lama mungkin tidak bisa membukanya lagi.
 
-## Agenda harian
+## Sinkronisasi lokal lewat Wi-Fi
 
-- **Hari ini** menampilkan kelas yang sedang berlangsung, kelas berikutnya, tugas terlambat, tenggat terdekat, serta draf. Tiap bagian tugas menampilkan hingga lima judul. Buka **Semua tugas** untuk sisanya.
-- **Kalender** menandai tanggal yang memuat kelas, ujian, atau tenggat. Pilih tanggal untuk melihat isinya. Klik judul tugas untuk melihat detail.
-- Di **Semester**, pilih **Arsipkan** untuk melihat jumlah tugas yang belum dikumpulkan sebelum mengonfirmasi. Agenda dan pengingat semester itu berhenti. Pilih **Aktifkan kembali** untuk melihat datanya lagi. Semester yang sebelumnya aktif berubah menjadi rencana.
-- Klik ikon lonceng untuk mengatur semua pengingat. Bawaannya 15 menit sebelum kelas serta 1.440 dan 60 menit sebelum tenggat. Hilangkan centang untuk mematikan salah satu. Angka 0 berarti tepat saat kelas dimulai atau tugas jatuh tempo.
+Mas Rudex bisa menyalin data dari laptop ke HP atau sebaliknya tanpa akun dan tanpa server internet. Pilih **satu sumber** setiap kali menyinkronkan. Kalau dua perangkat sama-sama diubah, ekspor keduanya lebih dulu. Data tidak digabung otomatis.
 
-## Notifikasi saat aplikasi ditutup
+1. Hubungkan kedua perangkat ke Wi-Fi pribadi yang sama. Buka **Pengaturan → Data dan cadangan → Sinkronisasi Wi-Fi** di Windows dan **Menu → Data dan cadangan → Sinkronisasi Wi-Fi** di HP.
+2. Pilih **Kirim** pada perangkat dengan data terbaru dan **Terima** pada perangkat tujuan. Laptop selalu menampilkan QR, termasuk saat menerima dari HP.
+3. Pilih alamat IPv4 Wi-Fi laptop, lalu buat QR. Pindai lewat aplikasi di HP dalam dua menit. Jika kamera tidak tersedia, pilih **Lihat kode untuk disalin** di laptop dan **Masukkan kode manual** di HP. Jaga kerahasiaan QR dan kodenya. Pindai hanya dari perangkat sendiri.
+4. Periksa alamat di HP. Tekan **Kirim salinan** atau **Terima salinan**. Biarkan aplikasi terbuka sampai selesai.
+5. Di penerima, periksa ringkasan lalu pilih **Ganti data dan pulihkan**. Tombol ini mengganti **seluruh data akademik**. Batal mempertahankan data lama. Untuk mengembalikan keadaan sebelumnya, buka **Data dan cadangan → Sebelum pemulihan terakhir**.
 
-Mulai **v1.5.0**, jadwal diserahkan ke sistem operasi. Buka **ikon lonceng → Uji notifikasi**. Setelah menyimpan tugas atau kelas, periksa jumlah waktu pengingat yang terjadwal. Beberapa pengingat pada menit yang sama bisa muncul sebagai satu notifikasi. Mengubah tenggat atau mengumpulkan tugas juga memperbarui jadwal.
+Salinan maksimal 32 MiB dan mencakup seluruh semester, kontak dosen, kelas, tugas, pengingat, riwayat belajar per tugas, laporan dan template. Profil AI, kunci, tema dan chat agen umum tetap di perangkat asal. Aplikasi membuka koneksi sementara hanya saat diminta. Jika gagal, periksa izin jaringan, alamat laptop dan apakah Wi-Fi mengizinkan komunikasi antarperangkat. Jangan buka port router ke internet.
 
-- **Windows** — gunakan versi terpasang dengan pintasan menu Mulai. Izinkan notifikasi Mas Rudex di pengaturan Windows. Mas Rudex mendaftarkan hingga 4.096 waktu terdekat. Jika jumlahnya lebih banyak, buka aplikasi lagi untuk mengisi sisa jadwal.
-- **Android** — ketuk **Uji notifikasi** dan izinkan notifikasi. Jika tersedia, buka **Izin alarm** untuk mengizinkan alarm tepat waktu. Tanpa izin itu, Android bisa menunda pengingat. Mas Rudex hanya mendaftarkan alarm terdekat. Saat alarm berbunyi, perangkat menjadwalkan yang berikutnya. Setelah ponsel dimulai ulang, buka kunci layar supaya jadwal bisa dipulihkan.
-- **Batas sistem** — menutup aplikasi secara normal tetap membiarkan jadwal aktif. Setelah memilih **Paksa berhenti** di Android atau mencabut izin alarm, buka kembali Mas Rudex dan periksa izin. Mode Jangan Ganggu, penghemat baterai, perangkat mati atau laptop tertidur dapat menunda atau menyembunyikan notifikasi.
+**Android.** Gunakan APK rilis dari repositori ini. Izin kamera dipakai untuk membaca QR. Profil AI Android berada di memori selama proses aplikasi berjalan. Setelah proses berhenti, sambungkan lagi bila perlu. Model lokal di 127.0.0.1 harus berjalan di HP itu sendiri. Lihat [izin pengingat](#notifikasi-saat-aplikasi-ditutup). Gunakan pemilih file Android saat mengekspor laporan dan cadangan.
 
-Judul tugas, kelas atau ruangan bisa terlihat pada notifikasi sistem. Sesuaikan pratinjau layar kunci jika perlu. Ringkasan di **Hari ini** menghitung waktu pengingat saat aplikasi tidak aktif, termasuk yang mungkin sudah ditampilkan sistem. Di v1.4.1, pengingat masih memerlukan aplikasi terbuka atau diminimalkan.
+## Menghapus mata kuliah atau semester
 
-## Dari draf sampai terkumpul
+Buka **Mata kuliah** atau **Semester**, pilih **Hapus** di baris yang sesuai, lalu periksa dampaknya. Pertemuan yang sudah dibatalkan ikut terhapus. Data dosen dan ruangan tetap tersedia. Gunakan **Arsipkan** jika kamu ingin mempertahankan riwayat semester.
 
-1. Pilih **Catat tugas**, tulis judul, lalu tekan **Simpan draf**. Draf tanpa mata kuliah tetap terlihat ketika kamu berganti semester.
-2. Buat semester dan mata kuliah. Buka draf, klik ikon pensil, pilih kelas dan isi tenggat kalau jamnya sudah pasti. Kalau dosen baru memberi tanggal, catat tanggal itu di **Ketentuan** dulu.
-3. Tambah langkah di **Checklist**. Untuk tugas kelompok, buka **Prioritas, jenis, tautan dan catatan**. Tekan **Simpan tugas**. Cari judul atau gunakan filter untuk menemukan tugas itu lagi.
-4. Setelah mengirim file ke dosen, klik lingkaran di samping tugas untuk memindahkannya ke **Selesai**. Ini hanya mengubah catatan lokal. Klik lingkaran lagi di tab **Selesai** untuk mengembalikannya ke **Belum dimulai**. Checklist tetap tersimpan.
-5. Halaman Tugas menampilkan tenggat terdekat lebih dulu. Label **Terlambat** hanya muncul pada tugas aktif yang melewati tenggat.
-
-Di **Pengaturan → Tema**, pilih mode terang atau gelap, warna aksen dan apakah ilustrasi kampus ditampilkan. Perubahan tersimpan di penyimpanan lokal tampilan aplikasi. **Atur ulang** mengembalikan tema gelap hitam putih.
-
-## Coba jadwal pertamamu
-
-1. Simpan semester pertama dan pilih **Buka jadwal**. Kalau sudah ada semester aktif, pilih **Jadwal**.
-2. Tambahkan dosen dan ruangan jika sudah diketahui. Keduanya bisa dipakai lintas semester. Buka **Mata kuliah** dan tambahkan kelas. Pengajar bisa dipilih lebih dari satu.
-3. Buka **Jadwal** lalu pilih **Tambah pertemuan**. Isi tanggal pertama, pilih jam sesuai zona kampus, dan centang **Ulangi setiap minggu** bila perlu. Periksa jumlah pertemuan sebelum menyimpan. Maksimum 53 pertemuan per seri.
-4. Pilih **Edit** untuk memindahkan satu pertemuan. **Batalkan** mempertahankan riwayat dan **Pulihkan** mengaktifkan kelas itu lagi. Jika waktu bertabrakan, periksa peringatannya sebelum memilih **Tetap simpan**.
-5. Setelah jadwal tersimpan, rentang semester harus mencakup semua tanggal kelas, termasuk tanggal asal. Zona kampus terkunci agar jam kelas tetap konsisten.
+- Secara bawaan tugas berubah menjadi draf tanpa kelas, tenggat atau status pengumpulan. Checklist, estimasi, riwayat asisten dan laporan tetap tersimpan.
+- Jika centang simpan draf dilepas, seluruh tugas dalam pilihan beserta isinya ikut dihapus. Menghapus semester aktif tidak otomatis mengaktifkan semester lain.
+- Sebelum menghapus, aplikasi menyimpan satu cadangan lokal. Penghapusan dibatalkan jika pembuatan cadangan gagal, termasuk jika melebihi batas 32 MiB. Untuk memulihkan **seluruh data** ke kondisi sebelum penghapusan terakhir, buka **Data dan cadangan → Buka salinan penghapusan**. Ekspor dahulu bila ingin menyimpan perubahan yang lebih baru.
 
 ## Di mana data disimpan?
 
@@ -200,3 +229,12 @@ Basis data Windows ada di `%LOCALAPPDATA%\id.masrudex.desktop\mas-rudex.sqlite3`
 4. [db.rs](../src-tauri/src/db.rs) menjalankan migrasi dan transaksi SQLite. Jika penulisan gagal, tampilan tetap mempertahankan isian.
 
 Semester pertama otomatis aktif. Semester tambahan disimpan sebagai rencana sampai dipilih. Gunakan Wi-Fi atau file JSON untuk memindahkan data.
+
+## Bantuan
+
+- **Pengingat tidak muncul?** Coba [uji notifikasi](#notifikasi-saat-aplikasi-ditutup) lalu periksa izin sistem.
+- **File cadangan meminta kata sandi?** Gunakan kata sandi saat mengekspor file. Kata sandi kunci aplikasi bisa berbeda. [Lihat langkah pemulihan](#cadangan-dan-pindah-laptop).
+- **Data di laptop dan HP berbeda?** Ekspor keduanya sebelum memilih [perangkat sumber](#sinkronisasi-lokal-lewat-wi-fi). Sinkronisasi mengganti data di perangkat tujuan.
+- **Masih bermasalah?** [Laporkan bug](https://github.com/zenivish/mas-rudex/issues/new/choose) memakai data simulasi. Untuk celah keamanan, gunakan [laporan privat](../.github/SECURITY.md).
+
+[Kembali ke awal](#panduan-mas-rudex) · [Cara mencopot aplikasi](../PRIVACY.md#unduhan-instalasi-dan-pencopotan)

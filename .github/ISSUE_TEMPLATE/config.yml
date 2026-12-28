@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Panduan pengguna
+    url: https://github.com/zenivish/mas-rudex/blob/main/docs/PANDUAN.md
+    about: Cek cara memasang, membuat jadwal, dan memulihkan cadangan.
+  - name: Laporkan celah keamanan secara privat
+    url: https://github.com/zenivish/mas-rudex/security/advisories/new
+    about: Kirim detail hanya kepada pengelola. Hindari membuka issue publik.

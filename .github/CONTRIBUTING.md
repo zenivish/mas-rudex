@@ -1,5 +1,7 @@
 # Berkontribusi ke Mas Rudex
 
+Baca [pedoman perilaku](CODE_OF_CONDUCT.md) sebelum berdiskusi. Pilih [laporan bug atau usulan fitur](https://github.com/zenivish/mas-rudex/issues/new/choose) untuk membuka issue.
+
 Untuk melaporkan bug, [cari issue serupa](https://github.com/zenivish/mas-rudex/issues) dulu. Sertakan versi Mas Rudex, sistem operasi, langkah untuk mengulang masalah, hasil yang kamu harapkan dan apa yang terjadi. Kalau menyangkut keamanan, gunakan [jalur privat](SECURITY.md).
 
 ## Menyiapkan perubahan
@@ -15,6 +17,7 @@ Kalau folder proyek tersinkron ke OneDrive, kamu bisa mengarahkan hasil kompilas
 Jalankan dari folder utama proyek dengan Node.js 24 dan Rust stable.
 
 ```powershell
+npm.cmd run audit:deps
 npm.cmd run test:node
 npm.cmd run build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
@@ -22,7 +25,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
 cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 ```
 
-Build mencakup pemeriksaan Svelte. Tes Node memeriksa agenda, pembaca jadwal dan peta kode. Tes Rust memakai database sementara. Tambahkan tes yang mengulang bug jika kamu mengubah logika.
+Build mencakup pemeriksaan Svelte. Tes Node memeriksa agenda, pembaca jadwal, rencana Agen AI, dan peta kode. Tes Rust memakai database sementara. Tambahkan tes yang mengulang bug jika kamu mengubah logika.
 
 Untuk perubahan antarmuka, coba navigasi keyboard dan layar sempit. Untuk impor atau pemulihan, pastikan pembatalan dan masukan yang ditolak mempertahankan data lama. Lihat [alur build APK tanpa tanda tangan](workflows/android.yml) untuk pengujian Android.
 
