@@ -22,7 +22,7 @@ Mas Rudex bisa menyalin data dari laptop ke HP atau sebaliknya tanpa akun dan ta
 
 Salinan maksimal 32 MiB dan mencakup seluruh semester, kontak dosen, kelas, tugas, pengingat, riwayat belajar per tugas, laporan dan template. Profil AI, kunci, tema dan chat agen umum tetap di perangkat asal. Aplikasi membuka koneksi sementara hanya saat diminta. Jika gagal, periksa izin jaringan, alamat laptop dan apakah Wi-Fi mengizinkan komunikasi antarperangkat. Jangan buka port router ke internet.
 
-**Android.** Gunakan APK rilis dari repositori ini. Izin kamera dipakai untuk membaca QR. Profil AI Android berada di memori selama proses aplikasi berjalan. Setelah proses berhenti, sambungkan lagi bila perlu. Model lokal di 127.0.0.1 harus berjalan di HP itu sendiri. Pengingat tampil di dalam aplikasi. Gunakan pemilih file Android saat mengekspor laporan dan cadangan.
+**Android.** Gunakan APK rilis dari repositori ini. Izin kamera dipakai untuk membaca QR. Profil AI Android berada di memori selama proses aplikasi berjalan. Setelah proses berhenti, sambungkan lagi bila perlu. Model lokal di 127.0.0.1 harus berjalan di HP itu sendiri. Lihat [izin pengingat](#notifikasi-saat-aplikasi-ditutup). Gunakan pemilih file Android saat mengekspor laporan dan cadangan.
 
 [Catatan build Android dan pengujian](uji-v012.md)
 
@@ -172,7 +172,15 @@ Buka **Pengaturan → Data dan cadangan** atau gunakan Ctrl + Shift + D. Mas Rud
 - Di **Semester**, pilih **Arsipkan** untuk melihat jumlah tugas yang belum dikumpulkan sebelum mengonfirmasi. Agenda dan pengingat semester itu berhenti. Pilih **Aktifkan kembali** untuk melihat datanya lagi. Semester yang sebelumnya aktif berubah menjadi rencana.
 - Klik ikon lonceng untuk mengatur semua pengingat. Bawaannya 15 menit sebelum kelas serta 1.440 dan 60 menit sebelum tenggat. Hilangkan centang untuk mematikan salah satu. Angka 0 berarti tepat saat kelas dimulai atau tugas jatuh tempo.
 
-**Pengingat hanya berjalan saat Mas Rudex terbuka atau diminimalkan.** Saat aplikasi dibuka kembali, halaman Hari ini merangkum jumlah pengingat yang terlewat. Aplikasi tetap menampilkan pengingat di dalam jendela jika notifikasi Windows tidak tersedia. Gunakan **Uji notifikasi** untuk mengecek perangkatmu. Judul tugas, nama kelas atau ruangan bisa terlihat pada notifikasi sistem.
+## Notifikasi saat aplikasi ditutup
+
+Mulai **v1.5.0**, jadwal diserahkan ke sistem operasi. Buka **ikon lonceng → Uji notifikasi**. Setelah menyimpan tugas atau kelas, periksa jumlah waktu pengingat yang terjadwal. Beberapa pengingat pada menit yang sama bisa muncul sebagai satu notifikasi. Mengubah tenggat atau mengumpulkan tugas juga memperbarui jadwal.
+
+- **Windows** — gunakan versi terpasang dengan pintasan menu Mulai. Izinkan notifikasi Mas Rudex di pengaturan Windows. Mas Rudex mendaftarkan hingga 4.096 waktu terdekat. Jika jumlahnya lebih banyak, buka aplikasi lagi untuk mengisi sisa jadwal.
+- **Android** — ketuk **Uji notifikasi** dan izinkan notifikasi. Jika tersedia, buka **Izin alarm** untuk mengizinkan alarm tepat waktu. Tanpa izin itu, Android bisa menunda pengingat. Mas Rudex hanya mendaftarkan alarm terdekat. Saat alarm berbunyi, perangkat menjadwalkan yang berikutnya. Setelah ponsel dimulai ulang, buka kunci layar supaya jadwal bisa dipulihkan.
+- **Batas sistem** — menutup aplikasi secara normal tetap membiarkan jadwal aktif. Setelah memilih **Paksa berhenti** di Android atau mencabut izin alarm, buka kembali Mas Rudex dan periksa izin. Mode Jangan Ganggu, penghemat baterai, perangkat mati atau laptop tertidur dapat menunda atau menyembunyikan notifikasi.
+
+Judul tugas, kelas atau ruangan bisa terlihat pada notifikasi sistem. Sesuaikan pratinjau layar kunci jika perlu. Ringkasan di **Hari ini** menghitung waktu pengingat saat aplikasi tidak aktif, termasuk yang mungkin sudah ditampilkan sistem. Di v1.4.1, pengingat masih memerlukan aplikasi terbuka atau diminimalkan.
 
 ## Dari draf sampai terkumpul
 

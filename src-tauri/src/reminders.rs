@@ -142,42 +142,8 @@ pub fn tick(
     batch.missed=tx.execute("UPDATE reminders SET state='skipped',updated_at=?1 WHERE state='pending' AND fire_at<?2",
         params![current,cutoff]).map_err(db_error)?;
     {
-        let mut stmt=tx.prepare("SELECT r.id,t.title,c.name,rm.name,rm.building,
-            strftime('%d/%m %H:%M',coalesce(t.due_at,m.starts_at),'unixepoch',
-             CASE s.time_zone WHEN 'Asia/Makassar' THEN '+8 hours' WHEN 'Asia/Jayapura' THEN '+9 hours' ELSE '+7 hours' END),
-            CASE s.time_zone WHEN 'Asia/Makassar' THEN 'WITA' WHEN 'Asia/Jayapura' THEN 'WIT' ELSE 'WIB' END
-            FROM reminders r LEFT JOIN tasks t ON r.task_id=t.id LEFT JOIN meetings m ON r.meeting_id=m.id
-            LEFT JOIN rooms rm ON rm.id=m.room_id JOIN courses c ON c.id=coalesce(t.course_id,m.course_id)
-            JOIN semesters s ON c.semester_id=s.id WHERE r.state='pending' AND r.fire_at<=?1 AND s.state='active'
-            AND ((t.status NOT IN ('draft','submitted') AND t.due_at=r.fire_at+60*r.lead_min)
-             OR (m.state='scheduled' AND m.starts_at=r.fire_at+60*r.lead_min)) ORDER BY r.fire_at,r.id").map_err(db_error)?;
-        let alerts = stmt
-            .query_map([current], |row| {
-                let name: String = row.get(2)?;
-                let what = if let Some(title) = row.get::<_, Option<String>>(1)? {
-                    format!("Tenggat {title} · {name}")
-                } else {
-                    let room: Option<String> = row.get(3)?;
-                    let building: Option<String> = row.get(4)?;
-                    [Some(name), room, building]
-                        .into_iter()
-                        .flatten()
-                        .collect::<Vec<_>>()
-                        .join(" · ")
-                };
-                Ok((
-                    row.get::<_, String>(0)?,
-                    format!(
-                        "{what} · {} {}",
-                        row.get::<_, String>(5)?,
-                        row.get::<_, String>(6)?
-                    ),
-                ))
-            })
-            .map_err(db_error)?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(db_error)?;
-        for (id, text) in alerts {
+        let alerts = events(&tx, cutoff, current)?;
+        for (id, _, text) in alerts {
             tx.execute(
                 "UPDATE reminders SET state='sent',updated_at=?2 WHERE id=?1",
                 params![id, current],
@@ -190,4 +156,74 @@ pub fn tick(
     let future = next(&tx)?;
     tx.commit().map_err(db_error)?;
     Ok((batch, future))
+}
+
+fn events(db: &Connection, start: i64, end: i64) -> Result<Vec<(String, i64, String)>, String> {
+    let mut stmt=db.prepare("SELECT r.id,t.title,c.name,rm.name,rm.building,
+            strftime('%d/%m %H:%M',coalesce(t.due_at,m.starts_at),'unixepoch',
+             CASE s.time_zone WHEN 'Asia/Makassar' THEN '+8 hours' WHEN 'Asia/Jayapura' THEN '+9 hours' ELSE '+7 hours' END),
+            CASE s.time_zone WHEN 'Asia/Makassar' THEN 'WITA' WHEN 'Asia/Jayapura' THEN 'WIT' ELSE 'WIB' END, r.fire_at
+            FROM reminders r LEFT JOIN tasks t ON r.task_id=t.id LEFT JOIN meetings m ON r.meeting_id=m.id
+            LEFT JOIN rooms rm ON rm.id=m.room_id JOIN courses c ON c.id=coalesce(t.course_id,m.course_id)
+            JOIN semesters s ON c.semester_id=s.id WHERE r.state='pending' AND r.fire_at BETWEEN ?1 AND ?2 AND s.state='active'
+            AND ((t.status NOT IN ('draft','submitted') AND t.due_at=r.fire_at+60*r.lead_min)
+             OR (m.state='scheduled' AND m.starts_at=r.fire_at+60*r.lead_min)) ORDER BY r.fire_at,r.id").map_err(db_error)?;
+    let alerts = stmt
+        .query_map([start, end], |row| {
+            let name: String = row.get(2)?;
+            let what = if let Some(title) = row.get::<_, Option<String>>(1)? {
+                format!("Tenggat {title} · {name}")
+            } else {
+                let room: Option<String> = row.get(3)?;
+                let building: Option<String> = row.get(4)?;
+                [Some(name), room, building]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            };
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(7)?,
+                format!(
+                    "{what} · {} {}",
+                    row.get::<_, String>(5)?,
+                    row.get::<_, String>(6)?
+                ),
+            ))
+        })
+        .map_err(db_error)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(db_error)?;
+    Ok(alerts)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Alarm {
+    pub at: i64,
+    pub text: String,
+}
+
+// Satu waktu cukup satu notifikasi, meski beberapa tugas jatuh tempo bersamaan.
+pub fn schedule(db: &Connection, now: i64) -> Result<Vec<Alarm>, String> {
+    let events = events(db, now.saturating_add(1), i64::MAX)?;
+    Ok(events
+        .chunk_by(|a, b| a.1 == b.1)
+        .map(|group| Alarm {
+            at: group[0].1,
+            text: if group.len() == 1 {
+                group[0]
+                    .2
+                    .chars()
+                    .filter(|c| !c.is_control())
+                    .take(240)
+                    .collect()
+            } else {
+                format!(
+                    "{} pengingat bersamaan. Buka Mas Rudex untuk melihat semuanya.",
+                    group.len()
+                )
+            },
+        })
+        .collect())
 }

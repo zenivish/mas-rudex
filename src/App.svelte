@@ -336,7 +336,7 @@
     </section>
   {:else if page==='Hari ini' || page==='Kalender'}
     {#if missed && page==='Hari ini'}
-      <div class="missed" role="status"><span>{missed} pengingat terlewat saat aplikasi tidak aktif.</span><button class="quiet" onclick={()=>missed=0}>Tutup</button></div>
+      <div class="missed" role="status"><span>{missed} pengingat terjadwal saat aplikasi tidak aktif.</span><button class="quiet" onclick={()=>missed=0}>Tutup</button></div>
     {/if}
     <Agenda capture={assist} hasSemesters={items.length>0} bind:guideHidden openData={()=>panel.open()} bind:selected={calendarDay} semester={active} calendar={page==='Kalender'} {navigate} {openTask}/>
   {:else if page==='Agen akademik'}

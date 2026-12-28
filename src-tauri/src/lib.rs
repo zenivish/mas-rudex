@@ -29,7 +29,7 @@ async fn with_db<T: Send + 'static>(
         let mut conn = db::open(&dir.join("mas-rudex.sqlite3"))?;
         let value = work(&mut conn)?;
         if conn.total_changes() > 0 {
-            app.state::<notifications::Worker>().wake();
+            app.state::<notifications::Worker>().refresh(false);
         }
         Ok(value)
     })
@@ -112,23 +112,43 @@ async fn archive_semester(
 async fn reminder_options(
     app: AppHandle,
     change: Option<reminders::Options>,
-) -> Result<(reminders::Options, bool), String> {
-    with_db(app, move |db| {
-        Ok((reminders::options(db, change)?, notifications::available()))
-    })
-    .await
+) -> Result<reminders::Options, String> {
+    with_db(app, move |db| reminders::options(db, change)).await
 }
 
 #[tauri::command]
-fn take_alerts(worker: tauri::State<'_, notifications::Worker>) -> notifications::Inbox {
-    worker.take()
+fn watch_alerts(
+    worker: tauri::State<'_, notifications::Worker>,
+    channel: tauri::ipc::Channel<notifications::Inbox>,
+) {
+    worker.watch(channel);
 }
 
 #[tauri::command]
-async fn test_notification() -> bool {
-    tauri::async_runtime::spawn_blocking(|| notifications::show("Pengingat Mas Rudex aktif."))
+async fn notification_status(app: AppHandle) -> notifications::Status {
+    tauri::async_runtime::spawn_blocking(move || app.state::<notifications::Worker>().refresh(true))
         .await
-        .unwrap_or(false)
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+async fn test_notification(_app: AppHandle) -> bool {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(notifications::windows::test)
+        .await
+        .unwrap_or(false);
+    #[cfg(target_os = "android")]
+    return notifications::android::action(&_app, "test").await;
+    #[cfg(not(any(windows, target_os = "android")))]
+    false
+}
+
+#[tauri::command]
+async fn alarm_settings(_app: AppHandle) -> bool {
+    #[cfg(target_os = "android")]
+    return notifications::android::action(&_app, "settings").await;
+    #[cfg(not(target_os = "android"))]
+    false
 }
 
 #[tauri::command]
@@ -267,6 +287,7 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(target_os = "android")]
     let builder = builder
+        .plugin(notifications::android::init())
         .plugin(tauri_plugin_barcode_scanner::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init());
@@ -275,7 +296,13 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            app.manage(notifications::Worker::start(dir.join("mas-rudex.sqlite3")));
+            app.manage(notifications::Worker::start(
+                dir.join("mas-rudex.sqlite3"),
+                #[cfg(target_os = "android")]
+                app.state::<notifications::android::Native>()
+                    .inner()
+                    .clone(),
+            ));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -290,7 +317,9 @@ pub fn run() {
             unfinished,
             archive_semester,
             reminder_options,
-            take_alerts,
+            watch_alerts,
+            notification_status,
+            alarm_settings,
             test_notification,
             save_semester,
             agenda_data,

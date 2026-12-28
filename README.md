@@ -14,7 +14,9 @@ Mas Rudex adalah agenda kuliah untuk Windows dan Android. Kamu bisa mencatat tug
 
 **Sebelum memperbarui atau pindah perangkat**, buka **Data → Ekspor JSON** dan simpan cadangan. [Sinkronisasi Wi-Fi](docs/PANDUAN.md#sinkronisasi-lokal-lewat-wi-fi) mengganti seluruh data akademik di perangkat penerima. Jika kedua perangkat berisi perubahan, ekspor data keduanya dulu.
 
-[AI](docs/PANDUAN.md#menghubungkan-ai) bersifat opsional. Kamu bisa memakai model lokal atau layanan cloud. Saat memakai cloud, periksa **Data yang dikirim** sebelum mengirim pertanyaan. Di Android, pengingat muncul di dalam aplikasi dan profil AI perlu disambungkan lagi setelah proses aplikasi berhenti.
+[AI](docs/PANDUAN.md#menghubungkan-ai) bersifat opsional. Kamu bisa memakai model lokal atau layanan cloud. Saat memakai cloud, periksa **Data yang dikirim** sebelum mengirim pertanyaan. Di Android, sambungkan lagi profil AI setelah proses aplikasi berhenti.
+
+**Pratinjau v1.5.0** · [Pengingat Windows dan Android](docs/PANDUAN.md#notifikasi-saat-aplikasi-ditutup) bisa muncul setelah aplikasi ditutup. Fitur ini belum ada di unduhan v1.4.1.
 
 Baca [panduan lengkap](docs/PANDUAN.md) untuk mengatur prioritas, menulis laporan, belajar dari tugas dan memulihkan cadangan.
 

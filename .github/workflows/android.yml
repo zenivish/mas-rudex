@@ -42,6 +42,7 @@ jobs:
       - name: Generate Android project
         run: |
           npm run tauri -- android init --ci --skip-targets-install
+          node scripts/android-reminders.cjs
           npm run tauri -- icon src-tauri/icons/icon.png
           manifest=src-tauri/gen/android/app/src/main/AndroidManifest.xml
           sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' "$manifest"

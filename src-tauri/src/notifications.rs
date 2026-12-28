@@ -1,122 +1,136 @@
-use crate::{db, reminders};
-use std::{
-    path::PathBuf,
-    sync::{mpsc, Arc, Mutex},
-    time::Duration,
+use crate::{
+    db,
+    reminders::{self, Alarm},
 };
+use serde::{Deserialize, Serialize};
+use std::{path::PathBuf, sync::mpsc, time::Duration};
+use tauri::ipc::Channel;
 
+#[cfg(target_os = "android")]
+pub mod android;
 #[cfg(windows)]
-fn notifier() -> Option<windows::UI::Notifications::ToastNotifier> {
-    use windows::UI::Notifications::{NotificationSetting, ToastNotificationManager};
-    let notifier =
-        ToastNotificationManager::CreateToastNotifierWithId(&"id.masrudex.desktop".into()).ok()?;
-    (notifier.Setting().ok()? == NotificationSetting::Enabled).then_some(notifier)
+pub mod windows;
+
+#[derive(Default, Clone, Serialize, Deserialize)]
+pub struct Status {
+    pub enabled: bool,
+    pub exact: bool,
+    pub scheduled: usize,
+    pub total: usize,
 }
 
-#[cfg(windows)]
-pub fn available() -> bool {
-    notifier().is_some()
-}
-
-#[cfg(windows)]
-pub fn show(text: &str) -> bool {
-    use windows::{Data::Xml::Dom::XmlDocument, UI::Notifications::ToastNotification};
-    let Some(sender) = notifier() else {
-        return false;
-    };
-    let Ok(xml) = XmlDocument::new() else {
-        return false;
-    };
-    let body = text
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    let content = format!(
-        r#"<toast><visual><binding template="ToastGeneric"><text>Mas Rudex</text><text>{body}</text></binding></visual></toast>"#
-    );
-    xml.LoadXml(&content.into())
-        .and_then(|_| ToastNotification::CreateToastNotification(&xml))
-        .and_then(|toast| sender.Show(&toast))
-        .is_ok()
-}
-
-#[cfg(not(windows))]
-pub fn available() -> bool {
-    false
-}
-#[cfg(not(windows))]
-pub fn show(_: &str) -> bool {
-    false
-}
-
-#[derive(Default, serde::Serialize)]
+#[derive(Default, Clone, Serialize)]
 pub struct Inbox {
     missed: usize,
     alerts: Vec<String>,
     error: Option<String>,
 }
-
-pub struct Worker {
-    wake: mpsc::SyncSender<()>,
-    inbox: Arc<Mutex<Inbox>>,
+enum Request {
+    Watch(Channel<Inbox>),
+    Refresh(mpsc::Sender<Status>, bool),
 }
+pub struct Worker(mpsc::Sender<Request>);
 
 impl Worker {
-    pub fn take(&self) -> Inbox {
-        std::mem::take(&mut *self.inbox.lock().unwrap())
+    pub fn watch(&self, channel: Channel<Inbox>) {
+        let _ = self.0.send(Request::Watch(channel));
     }
-    pub fn wake(&self) {
-        let _ = self.wake.try_send(());
+    // Called on a blocking thread after commit. Closing immediately after Save
+    // must not drop a pending native scheduling request.
+    pub fn refresh(&self, check: bool) -> Status {
+        let (tx, rx) = mpsc::channel();
+        if self.0.send(Request::Refresh(tx, check)).is_err() {
+            return Status::default();
+        }
+        rx.recv_timeout(Duration::from_secs(12)).unwrap_or_default()
     }
-    pub fn start(path: PathBuf) -> Self {
-        let (wake, rx) = mpsc::sync_channel(1);
-        let inbox = Arc::new(Mutex::new(Inbox::default()));
-        let messages = inbox.clone();
+    pub fn start(path: PathBuf, #[cfg(target_os = "android")] native: android::Native) -> Self {
+        let (send, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let mut conn = None;
             let mut starting = true;
+            let mut inbox = Inbox::default();
+            let mut listener: Option<Channel<Inbox>> = None;
+            let mut reply: Option<mpsc::Sender<Status>> = None;
+            let mut previous: Option<Vec<Alarm>> = None;
+            let mut status = Status::default();
+            let mut force = true;
             loop {
+                let current = reminders::now();
                 let tick = (|| {
                     if conn.is_none() {
                         conn = Some(db::open(&path)?);
                     }
-                    reminders::tick(conn.as_mut().unwrap(), reminders::now(), starting)
-                })();
-                let mut wait = 30;
-                match tick {
-                    Ok((batch, next)) => {
-                        starting = false;
-                        if !batch.alerts.is_empty() {
-                            let text = if batch.alerts.len() == 1 {
-                                batch.alerts[0].clone()
-                            } else {
-                                format!(
-                                    "{} pengingat baru. Buka Mas Rudex untuk melihat semuanya.",
-                                    batch.alerts.len()
-                                )
-                            };
-                            show(&text);
+                    let db = conn.as_mut().unwrap();
+                    let (batch, next) = reminders::tick(db, current, starting)?;
+                    inbox.missed += batch.missed;
+                    inbox.alerts.extend(batch.alerts);
+                    if starting
+                        || reply.is_some()
+                        || (status.enabled && status.scheduled < status.total)
+                    {
+                        let plan = reminders::schedule(db, current)?;
+                        if let Some(old) = &mut previous {
+                            old.retain(|a| a.at > current);
                         }
-                        let mut inbox = messages.lock().unwrap();
-                        inbox.missed += batch.missed;
-                        inbox.alerts.extend(batch.alerts);
-                        if let Some(at) = next {
-                            wait = (at - reminders::now()).clamp(0, 30) as u64;
+                        if force
+                            || previous.as_ref() != Some(&plan)
+                            || status.scheduled < status.total
+                        {
+                            #[cfg(windows)]
+                            let result = windows::schedule(&plan);
+                            #[cfg(target_os = "android")]
+                            let result = android::schedule(&native, &plan);
+                            #[cfg(not(any(windows, target_os = "android")))]
+                            let result = Status::default();
+                            status = Status {
+                                total: plan.len(),
+                                ..result
+                            };
+                            if status.scheduled < status.total && (previous.as_ref() != Some(&plan))
+                            {
+                                inbox.error=Some("Sebagian pengingat belum terjadwal di perangkat. Buka ikon lonceng untuk memeriksa izin.".into());
+                            }
+                            previous = Some(plan);
                         }
                     }
-                    Err(e) => {
-                        messages.lock().unwrap().error = Some(e);
+                    starting = false;
+                    Ok::<_, String>(next)
+                })();
+                let wait = match tick {
+                    Ok(next) => next
+                        .map(|at| (at - reminders::now()).clamp(0, 900) as u64)
+                        .unwrap_or(86400),
+                    Err(err) => {
+                        inbox.error = Some(err);
                         conn = None;
+                        60
+                    }
+                };
+                if let Some(tx) = reply.take() {
+                    let _ = tx.send(status.clone());
+                }
+                if let Some(channel) = &listener {
+                    if (inbox.missed != 0 || !inbox.alerts.is_empty() || inbox.error.is_some())
+                        && channel.send(inbox.clone()).is_ok()
+                    {
+                        inbox = Inbox::default();
                     }
                 }
-                // Periksa jam lagi setelah laptop bangun, meski tidak ada perubahan data.
-                if let Err(mpsc::RecvTimeoutError::Disconnected) =
-                    rx.recv_timeout(Duration::from_secs(wait))
-                {
-                    break;
+                force = false;
+                match rx.recv_timeout(Duration::from_secs(wait)) {
+                    Ok(Request::Watch(channel)) => {
+                        listener = Some(channel);
+                    }
+                    Ok(Request::Refresh(sender, check)) => {
+                        reply = Some(sender);
+                        force = check
+                    }
+                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
                 }
             }
         });
-        Self { wake, inbox }
+        Self(send)
     }
 }

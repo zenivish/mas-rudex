@@ -389,7 +389,22 @@ fn pengingat_mengikuti_perubahan_dan_arsip() {
         .unwrap()
     };
     assert_eq!(pending(&db), 2);
+    let plan = crate::reminders::schedule(&db, start).unwrap();
+    assert_eq!(plan.len(), 2);
+    assert_eq!(plan[0].at, friday - 86400);
+    assert!(plan[0].text.contains("20:00 WIB"));
+    assert_eq!(
+        crate::reminders::schedule(&db, friday - 86400).unwrap(),
+        plan[1..]
+    );
     assert_eq!(tick(&mut db, start, true).unwrap().1, Some(friday - 86400));
+    db.execute("INSERT INTO tasks(id,title,course_id,status,due_at,created_at,updated_at) VALUES('b','Kuis','c','ready',?1,0,0)",[friday]).unwrap();
+    sync(&db, start).unwrap();
+    let together = crate::reminders::schedule(&db, start).unwrap();
+    assert_eq!(together.len(), 2);
+    assert!(together[0].text.starts_with("2 pengingat"));
+    db.execute("DELETE FROM tasks WHERE id='b'", []).unwrap();
+    assert_eq!(crate::reminders::schedule(&db, start).unwrap(), plan);
     let (batch, next) = tick(&mut db, friday - 86400, false).unwrap();
     assert_eq!(batch.alerts.len(), 1);
     assert!(batch.alerts[0].contains("20:00 WIB"));
@@ -414,6 +429,7 @@ fn pengingat_mengikuti_perubahan_dan_arsip() {
     )
     .unwrap();
     sync(&db, friday).unwrap();
+    assert!(crate::reminders::schedule(&db, friday).unwrap().is_empty());
     assert_eq!(pending(&db), 0);
     db.execute(
         "UPDATE tasks SET status='doing',submitted_at=NULL WHERE id='t'",
